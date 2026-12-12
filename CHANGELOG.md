@@ -5,6 +5,24 @@ Kerosene was called Vice VI up to 0.4.2-alpha; entries before 0.5.0 use the old 
 Versions follow MAJOR.MINOR.PATCH with a tag while in development (`-alpha`, `-beta`). The version lives in
 `src/version.h`; bump it and add an entry here for every build you hand out.
 
+## 0.14.2-alpha (2026-12-12)
+
+**Extras: buildings, chaos, fun, scenes and races.**
+
+Added
+- **Extras page.** New on the main menu. Help and snippets: docs/EXTRAS.md.
+- **Buildings.** Ghost Doors and Step Through get you past locked doors. Save a spot as Jason's or Lucia's house and
+  go back to it.
+- **Chaos.** Meteor Rain, Black Hole, Vehicle Launcher, Vehicle Rain, Animal Rain, Fireworks.
+- **Fun and driving.** Gravity Gun, Force Field, Bullet Time, Horn Boost, Drift Assist, Rainbow Paint, Stunt Ramp, Private
+  Chauffeur, Random Look, Photo Mode.
+- **Scenes and races.** Five Spooner scenes and five checkpoint courses.
+- **Profiles, radio, preview settings.** Three sets of switches, your own .mp3 / .wav files, preview distance and spin.
+
+Changed
+- **Clear Wanted Level.** It now repeats for a few seconds, resets the police reports and difficulty, then erases the
+  records behind the red heat stars.
+
 ## 0.14.1-alpha (2026-12-12)
 
 **French fixes.**

@@ -45,6 +45,7 @@ void buildMenus() {
     const int settingsM = settingsm::buildMenu();
     const int favoritesM = favorites::buildMenu();
     const int quickM = quick::buildMenu();
+    const int extrasM = extras::buildMenu();
     (void)locs;
 
     ui::get(spawnerM)
@@ -70,6 +71,8 @@ void buildMenus() {
                   "Grip, Vehicle Jump, fuel and keys, the speedometer.")
             .link("Teleport", teleportM, "The waypoint, Undo Last Teleport, 1,400+ named places, your saved locations, coordinates.")
             .link("Spawner", spawnerM, "Vehicles, peds and bodyguards.")
+            .link("Extras", extrasM, "Chaos, fun, scenes, races, profiles, radio and ways into buildings.")
+            .markNew("0.14.2")
             .link("World", worldM, "Time and weather, clear the area, freeze traffic, riot mode, traffic and peds, gravity, "
                   "reveal the map.")
             .link("NPC Inspector", npcM, "Director mode: scan, select and mark the peds around you, then command them, give them "
@@ -162,6 +165,7 @@ void uiMain() {
             remember::tick(now);
             updates::tick(now);
             preview::tick(now);
+            extras::tick(now, dt);
             fitness::tick(now);
             weapons::tick(now);
             aimbot::tick(now);
