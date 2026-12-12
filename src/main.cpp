@@ -171,6 +171,7 @@ void uiMain() {
             game::learnRotationUnits();
             game::trackAim(now);
             player::tick(now);
+            trainingMenu::tick(now);
             criminal::tick(now);
             relation::tick(now);
             heat::tick(now);
