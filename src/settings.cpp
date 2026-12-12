@@ -375,6 +375,26 @@ void save() {
                      "# foot, 2 in a vehicle>|<keep from game: 0/1>|<page>|<row> (the page and row by their English names).\n");
 }
 
+void allOff() {
+    freecam::ghost(false);
+    freecam::setActive(false);
+    spooner::off();
+    noclip::off();
+    firstperson::off();
+    player::reset();
+    world::reset();
+    visuals::reset();
+    mapesp::reset();
+    aimbot::reset();
+    npc::reset();
+    vautodrive::reset();
+    extras::off();
+    activities::stop();
+    cinema::off();
+    util::notify("All Kerosene effects off");
+    addons::event(KEROSENE_EVENT_EFFECTS_OFF);
+}
+
 int buildMenu() {
     // 0.11.0: Settings (was Menu Settings): what's changed often on its page, the menu's look on Appearance, and what's
     // rarely needed on Advanced (addon settings, diagnostics, reloading, unloading). Clean Recording Mode moved to
@@ -466,6 +486,8 @@ int buildMenu() {
         .action("Unload Kerosene", "Turns everything off and ignores the menu key until the game restarts (or ViceHook's Insert reload).", [] {
             preview::clear();
             extras::off();
+            activities::stop();
+            cinema::off();
             freecam::ghost(false);
             freecam::setActive(false);
             noclip::off();
@@ -528,22 +550,7 @@ int buildMenu() {
         .val([] { const int n = ui::unseenNewCount(); return n ? util::fmt("%d", n) : std::string(); })
         .toggle("Experimental Options", &s.experimental,
                 "EXP options are built on natives whose GTA VI arguments aren't confirmed in game yet. Off: they're locked.", persist)
-        .action("Turn Everything Off", "Switch off every Kerosene effect: player, world, visuals, NPC, freecam, noclip.", [] {
-            freecam::ghost(false);
-            freecam::setActive(false);
-            spooner::off();
-            noclip::off();
-            firstperson::off();
-            player::reset();
-            world::reset();
-            visuals::reset();
-            mapesp::reset();
-            aimbot::reset();
-            npc::reset();
-            vautodrive::reset();
-            util::notify("All Kerosene effects off");
-            addons::event(KEROSENE_EVENT_EFFECTS_OFF);
-        })
+        .action("Turn Everything Off", "Switch off every Kerosene effect: player, world, visuals, NPC, freecam, noclip.", allOff)
         .link("Advanced", advancedM, "Addon settings, diagnostics, reloading the data files, unloading Kerosene.")
         .link("About", about, "Version, credits and licences.");
 
@@ -576,6 +583,7 @@ int buildMenu() {
             if (h == ui::Hotkey::Waypoint || h == ui::Hotkey::UndoTeleport || h == ui::Hotkey::AutoDrive ||
                 h == ui::Hotkey::VehicleJump || h == ui::Hotkey::RestoreCharacter)
                 m.markNew("0.11.0");
+            if (h == ui::Hotkey::Panic) m.markNew("0.14.3");
         }
         m.action("Reset Hotkeys", "Back to the automatic keys for the menu, clean recording, Ghost Observer, Noclip "
                  "and First Person: VIctory F7 F8 F9 F11 F5, darner F6 F10 F9 F11 F5, larp F4 F3 F1 F11 F12, Nerr F5 "

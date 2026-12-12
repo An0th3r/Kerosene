@@ -5,6 +5,20 @@ Kerosene was called Vice VI up to 0.4.2-alpha; entries before 0.5.0 use the old 
 Versions follow MAJOR.MINOR.PATCH with a tag while in development (`-alpha`, `-beta`). The version lives in
 `src/version.h`; bump it and add an entry here for every build you hand out.
 
+## 0.14.3-alpha (2026-12-12)
+
+**Activities, cameras, driving and menu comfort.**
+
+Added
+- **Activities.** Survival, Manhunt, hit and escort contracts, taxi and delivery jobs, Gang War, Purge.
+- **Cameras and driving.** Cinematic camera, camera path replay, stunt score, slow motion jumps, launch control, session
+  stats.
+- **Search and comfort.** Search every option, recent options, Undo Last Spawn, a panic key, menu layouts.
+- **Three themes.** Ocean, Crimson and Mint.
+
+Fixed
+- **Turn Everything Off.** It now also stops what the Extras page switched on.
+
 ## 0.14.2-alpha (2026-12-12)
 
 **Extras: buildings, chaos, fun, scenes and races.**

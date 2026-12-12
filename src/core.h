@@ -258,6 +258,8 @@ void setToggle(Item& it, bool on);  // as a press in the menu: the EXP / N/A gat
 constexpr int kQuickKey = 'Q';      // Q on a row of the open menu puts it on the Quick Menu (quick.cpp)
 constexpr int kFavoriteKey = 'F';   // F on an on/off row of the open menu makes it a favorite (favorites.cpp)
 extern std::function<bool(int menu, int row)> rowMarked;  // set by favorites.cpp: a mark before a row's label
+extern std::function<void(int menu, int row)> rowUsed;    // set by comfort.cpp: a row is about to be run or changed
+void goTo(int menu, const std::string& label);             // opens that page with the row of this label selected
 void push(int id);
 void openAt(int id);       // open the menu straight on this page (Back goes to the main menu)
 void pop();
@@ -338,7 +340,7 @@ extern Settings settings;
 // beside ViceHook.dll, which a ViceHook from 0.11.0 on lets Kerosene change: OptiScaler's overlay is on Insert too), its
 // pad combo Kerosene's (settings.ini reload_plugins_pad).
 enum class Hotkey : uint8_t { Menu, CleanMode, Ghost, Noclip, FirstPerson, Waypoint, UndoTeleport, AutoDrive, VehicleJump,
-                              RestoreCharacter, Spooner, ReloadPlugins, Count };
+                              RestoreCharacter, Spooner, ReloadPlugins, Panic, Count };
 int hotkey(Hotkey h);                       // the key in effect
 int autoHotkey(Hotkey h);                   // the automatic key on this emulator
 const char* hotkeyLabel(Hotkey h);          // "Open / Close Menu"

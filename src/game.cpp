@@ -1195,6 +1195,15 @@ static void remember(const Entity& e) {
         g_ours.erase(std::remove_if(g_ours.begin(), g_ours.end(), [](const Entity& o) { return !exists(o); }), g_ours.end());
     if (g_ours.size() < 512) g_ours.push_back(e);
 }
+bool undoLastSpawn() {
+    while (!g_ours.empty()) {
+        Entity e = g_ours.back();
+        g_ours.pop_back();
+        if (!exists(e) || e == me() || e == Entity(vehicle())) continue;
+        return deleteEntity(e);
+    }
+    return false;
+}
 bool spawnedByKerosene(const Entity& e) {
     for (const Entity& o : g_ours)
         if (o == e) return true;
