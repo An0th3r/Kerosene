@@ -46,6 +46,9 @@ void buildMenus() {
     const int favoritesM = favorites::buildMenu();
     const int quickM = quick::buildMenu();
     const int extrasM = extras::buildMenu();
+    const int activitiesM = activities::buildMenu();
+    const int cinemaM = cinema::buildMenu();
+    const int comfortM = comfort::buildMenu();
     (void)locs;
 
     ui::get(spawnerM)
@@ -66,6 +69,8 @@ void buildMenus() {
                "jump), your clothes, becoming anyone, animations, first person, cash, Jason and Lucia.")
             .link("Quick Menu", quickM, "Up to ten rows you picked: press Q (pad: X) on any row to add it or take it off.")
             .link("Favorites", favoritesM, "The on/off rows you made favorites with F, on any page: all on with one row, and all off again.")
+            .link("Search and Comfort", comfortM, "Search every option, recent options, undo, panic and menu layouts.")
+            .markNew("0.14.3")
             .link("Weapons", weaponsM, "Every weapon by name, loadouts, infinite ammo, explosive rounds and gun modes.")
             .link("Vehicle", vehicleM, "Repair and flip, Auto Drive, Vehicle Modifications (paint, presets, a police siren, nitrous), performance, "
                   "Grip, Vehicle Jump, fuel and keys, the speedometer.")
@@ -73,6 +78,10 @@ void buildMenus() {
             .link("Spawner", spawnerM, "Vehicles, peds and bodyguards.")
             .link("Extras", extrasM, "Chaos, fun, scenes, races, profiles, radio and ways into buildings.")
             .markNew("0.14.2")
+            .link("Activities", activitiesM, "Survival, manhunt, contracts, taxi and delivery jobs, gang war, purge.")
+            .markNew("0.14.3")
+            .link("Cameras and Driving", cinemaM, "Cinematic camera, camera path replay, stunts, launch control, session stats.")
+            .markNew("0.14.3")
             .link("World", worldM, "Time and weather, clear the area, freeze traffic, riot mode, traffic and peds, gravity, "
                   "reveal the map.")
             .link("NPC Inspector", npcM, "Director mode: scan, select and mark the peds around you, then command them, give them "
@@ -166,6 +175,9 @@ void uiMain() {
             updates::tick(now);
             preview::tick(now);
             extras::tick(now, dt);
+            activities::tick(now);
+            cinema::tick(now, dt);
+            if (ui::hotkeyPressed(ui::Hotkey::Panic)) settingsm::allOff();
             fitness::tick(now);
             weapons::tick(now);
             aimbot::tick(now);

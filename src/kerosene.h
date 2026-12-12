@@ -98,6 +98,7 @@ Ped basePed();                                // your story character, even whil
 uint32_t originalCharacter();                 // its persistent-character hash when known (0 if not)
 void transformTick(double now);               // UI fiber, every frame: visibility, hidden original, death
 
+bool undoLastSpawn();                         // removes the newest thing Kerosene made that is still there
 bool deleteEntity(Entity& e);                 // mission entity + DELETE_*; true if it is gone
 bool spawnedByKerosene(const Entity& e);      // made by createPed / createVehicle this session (World's Clear Area clears these)
 bool createVehicle(uint64_t key, Vector3 pos, float heading, Vehicle* out);  // worker fiber only (waits)
@@ -437,6 +438,22 @@ void loadScene(int slot);
 void recoverAfterReload();
 void shutdown();                  // DllMain detach: the game window's messages stop coming to us (no natives)
 }  // namespace spooner
+// Activities (activities.cpp, 0.14.3): survival, manhunt, contracts, jobs, gang war, purge.
+namespace activities {
+int buildMenu();
+void tick(double now);
+void stop();
+}  // namespace activities
+// Cameras and driving (cinema.cpp, 0.14.3).
+namespace cinema {
+int buildMenu();
+void tick(double now, float dt);
+void off();
+}  // namespace cinema
+// Search, recent rows, undo, panic and layouts (comfort.cpp, 0.14.3).
+namespace comfort {
+int buildMenu();
+}  // namespace comfort
 // Noclip: fly you (or the vehicle you're in) through everything; really moves you (noclip.cpp).
 namespace noclip {
 void toggleRow(ui::Menu& m);  // Noclip, Noclip Speed, Noclip Transparency rows (Player menu)
@@ -534,6 +551,7 @@ inline bool isBodyguard(const Entity& e) { return isBodyguard(toHandle(e)); }
 }  // namespace bodyguards
 namespace settingsm {
 int buildMenu();
+void allOff();                          // Turn Everything Off, and the panic key
 void load();
 void save();
 void rebindHotkey(ui::Hotkey h);        // press the new key for h (Esc: no key; Backspace cancels), as in Settings > Hotkeys

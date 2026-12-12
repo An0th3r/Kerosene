@@ -75,3 +75,29 @@ Chaque texte affiché a besoin d'une ligne dans `data/locales/en-US.ini` et `fr-
 ## En cas de problème
 
 Envoyez `mods\ViceHook.log` et dites quelle ligne du menu vous avez utilisée.
+
+## 0.14.3 : activités, caméras, confort
+
+| Page | Ce qu'elle fait |
+| --- | --- |
+| Activities | Survie, chasse à l'homme, contrats (élimination, escorte), taxi, livraisons, guerre de gangs, purge. Une seule à la fois ; « Stop Activity » retire tout. |
+| Cameras and Driving | Caméra cinématique, relecture de trajet, score de cascade, ralenti, départ canon, statistiques. |
+| Search and Comfort | Recherche, options récentes, annuler la dernière création, panique, dispositions du menu. |
+
+- **Touche panique :** aucune par défaut. La choisir dans Réglages > Raccourcis, ligne « Panic: All Off ».
+- **Relecture de caméra :** activer la caméra libre, se placer, « Add Camera Point » ; recommencer, puis « Play Camera Path ».
+- **Départ canon :** à l'arrêt, maintenir accélérateur et frein, puis lâcher le frein.
+- **Records :** `Kerosene\records.txt`.
+
+Exemple, ajouter une activité dans `src/activities.cpp` :
+
+```cpp
+void startDuel() {
+    begin(Kind::Hit);  // retire l'activité précédente
+    spawn(kBoss[0], around(game::coords(game::me()), 10.f, 15.f), 0, 0, [](const Ped& p) {
+        g_boss = p;
+        g_stage = 1;
+        engine::ped::fight(toHandle(p), toHandle(game::me()));
+    });
+}
+```
