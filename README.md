@@ -249,6 +249,7 @@ layout and the research notes: [docs/DEVELOPING.md](docs/DEVELOPING.md).
 
 ## Credits
 
+- Kerosene-Optimized: [ArizakiDev](https://github.com/ArizakiDev) and [Axyzt](https://github.com/Axyzt) (contributor).
 - [ViceHook](https://github.com/0x000NULL/vicehook) (MIT): the script hook Kerosene runs on (the zip's build is the
   [`larp-support`](https://github.com/ACDevkit/vicehook/tree/larp-support) branch). ScriptHook VI's GTA VI NativeDB
   (CC BY 4.0): native names. ViceViewerVI / OpenVI-CE name list (MIT): model names. vicerpf: the data scripts' archive
