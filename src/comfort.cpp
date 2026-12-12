@@ -3,6 +3,7 @@
 #include "kerosene.h"
 
 #include <algorithm>
+#include <cstdlib>
 #include <string>
 #include <vector>
 
@@ -114,6 +115,12 @@ int buildMenu() {
     ui::get(id)
         .link("Search", g_searchM, "Find any option by its name.")
         .link("Recent", g_recentM, "The last options you used.")
+        .action("Surprise Me", "Teleports you to a place picked at random. Undo Last Teleport brings you back.", [] {
+            const std::vector<locations::Place> all = locations::find("", game::coords(game::me()), 2000);
+            if (all.empty()) return util::notify("No places loaded");
+            const locations::Place& p = all[size_t(std::rand()) % all.size()];
+            if (locations::teleportTo(p.name)) util::notify("Off to %s", p.name.c_str());
+        })
         .action("Undo Last Spawn", "Removes the last vehicle, person or object Kerosene made.", [] {
             if (!game::undoLastSpawn()) util::notify("Nothing to undo");
             else util::notify("Removed");

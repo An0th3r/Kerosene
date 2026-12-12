@@ -383,7 +383,9 @@ std::wstring courseFile() { return L"race" + std::to_wstring(g_slot) + L".txt"; 
 void loadCourse() {
     g_course.clear();
     g_next = -1;
-    g_best = 0;
+    util::Ini ini;
+    ini.load(util::dataDir() + L"records.txt");
+    g_best = ini.geti("race" + std::to_string(g_slot), 0) / 1000.0;
     for (const std::string& line : readLines(courseFile().c_str())) {
         Vector3 p{};
         if (std::istringstream(line) >> p.x >> p.y >> p.z) g_course.push_back(p);
@@ -415,7 +417,13 @@ void tickRace() {
     if (d > 9.f || ++g_next < int(g_course.size())) return;
     const double t = util::now() - g_started;
     g_next = -1;
-    if (g_best == 0 || t < g_best) g_best = t;
+    if (g_best == 0 || t < g_best) {
+        g_best = t;
+        util::Ini ini;
+        ini.load(util::dataDir() + L"records.txt");
+        ini.seti("race" + std::to_string(g_slot), int(t * 1000.0));
+        ini.save(util::dataDir() + L"records.txt", "# Kerosene records\n");
+    }
     util::notify("Finished in %.2f s (best %.2f s)", t, g_best);
 }
 
@@ -604,6 +612,11 @@ int buildMenu() {
         .action("Start Race", "Reach every checkpoint in order. The next one shows on screen with its distance.", startRace)
         .action("Stop Race", "Ends the run.", [] { g_next = -1; })
         .action("Clear Course", "Removes every checkpoint of this course.", [] {
+            util::Ini ini;
+            ini.load(util::dataDir() + L"records.txt");
+            ini.seti("race" + std::to_string(g_slot), 0);  // another course: its own best
+            ini.save(util::dataDir() + L"records.txt", "# Kerosene records\n");
+            g_best = 0;
             g_course.clear();
             g_next = -1;
             saveCourse();

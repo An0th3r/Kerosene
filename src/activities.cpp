@@ -1,4 +1,5 @@
-// Kerosene - Activities (0.14.3): survival, manhunt, contracts, taxi and deliveries, gang war and purge.
+// Kerosene - Activities (0.14.3): survival, manhunt, contracts, taxi and deliveries, gang war and purge. Difficulty,
+// named destinations and the Records page are 0.14.4.
 //
 // One activity runs at a time. tick() is on the UI fiber; making peds and vehicles and paying you are jobs on the worker
 // fiber. Everything an activity made goes with it (stop()).
@@ -32,6 +33,7 @@ Vector3 g_goal{};
 Ped g_boss;  // the hit's target
 int g_goalBlip = 0;
 int g_gangSize = 5;
+int g_difficulty = 1;  // 0 easy, 1 normal, 2 hard
 float g_purgeRadius = 40.f;
 
 const char* const kGangA[] = {"g_m_m_kingfishers_00", "g_m_m_kingfishers_grd_00", "g_m_m_m7mara_00", "g_m_m_m7mara_grd_00"};
@@ -48,6 +50,17 @@ Vector3 around(Vector3 c, float from, float to) {
     float z = 0;
     if (game::groundZ(game::vec(p.x, p.y, p.z + 30.f), &z)) p.z = z;
     return p;
+}
+
+// A named place of the Teleport list between `from` and `to` metres away: on land and reachable, unlike a random point.
+Vector3 destination(float from, float to) {
+    const Vector3 me = game::coords(game::me());
+    std::vector<locations::Place> fit;
+    for (const locations::Place& p : locations::find("", me, 2000)) {
+        const float d = flat(me, p.pos);
+        if (d >= from && d <= to) fit.push_back(p);
+    }
+    return fit.empty() ? around(me, from, to) : fit[size_t(std::rand()) % fit.size()].pos;
 }
 
 // ---- records ----------------------------------------------------------------------------------------------------------
@@ -169,7 +182,7 @@ void startHit() {
         g_boss = p;
         g_stage = 1;
     });
-    for (int i = 0; i < 3; ++i) spawn(kGangB[i], around(at, 2.f, 7.f), 0, 0);
+    for (int i = 0; i < 1 + g_difficulty * 2; ++i) spawn(kGangB[i % 4], around(at, 2.f, 7.f), 0, g_difficulty == 2 ? 1 : 0);
     g_goal = at;
     util::notify("Contract: kill the boss marked on your map");
 }
@@ -177,7 +190,7 @@ void startHit() {
 void startEscort() {
     begin(Kind::Escort);
     const Vector3 me = game::coords(game::me());
-    goalAt(HUD::IS_WAYPOINT_ACTIVE() ? MAP::_GET_WAYPOINT_COORDS() : around(me, 180.f, 300.f));
+    goalAt(HUD::IS_WAYPOINT_ACTIVE() ? MAP::_GET_WAYPOINT_COORDS() : destination(180.f, 450.f));
     spawn(kClient, game::offset(game::me(), 1.5f, 1.5f, 0.f), 3, -1, [](const Ped& p) {
         TASK::TASK_FOLLOW_TO_OFFSET_OF_ENTITY(p, game::me(), game::vec(1.f, -1.5f, 0.f), 2.5f, -1, 1.5f, TRUE, FALSE, FALSE,
                                               FALSE, FALSE);
@@ -189,15 +202,16 @@ void startEscort() {
 void nextFare() {
     const Vector3 me = game::coords(game::me());
     if (g_kind == Kind::Taxi && g_stage == 0) {
-        goalAt(around(me, 150.f, 350.f));
+        goalAt(destination(150.f, 500.f));
         util::notify("Fare waiting: pick them up at the marker");
         return;
     }
-    goalAt(around(me, 300.f, 650.f));
+    goalAt(destination(300.f, 900.f));
     const float d = flat(me, g_goal);
     g_pay = 100 + int(d);
     if (g_kind == Kind::Delivery) {
-        g_deadline = util::now() + 25.0 + double(d) / 10.0;
+        const double slack = g_difficulty == 0 ? 1.5 : g_difficulty == 2 ? 0.75 : 1.0;
+        g_deadline = util::now() + (25.0 + double(d) / 10.0) * slack;
         util::notify("Delivery: get to the marker in time");
     } else {
         util::notify("Passenger aboard: drive to the marker");
@@ -261,9 +275,9 @@ void tickSurvival() {
     g_actors.clear();
     ++g_wave;
     const Vector3 me = game::coords(game::me());
-    const int n = std::min(12, 2 + g_wave);
+    const int n = std::max(1, std::min(14, g_difficulty * 2 + g_wave));
     for (int i = 0; i < n; ++i)
-        spawn(i % 2 ? kGangA[std::rand() % 4] : kGangB[std::rand() % 4], around(me, 25.f, 45.f), 0, g_wave >= 5 ? 2 : g_wave >= 3 ? 1 : 0,
+        spawn(i % 2 ? kGangA[std::rand() % 4] : kGangB[std::rand() % 4], around(me, 25.f, 45.f), 0, g_wave + g_difficulty >= 6 ? 2 : g_wave + g_difficulty >= 4 ? 1 : 0,
               [](const Ped& p) {
                   engine::ped::fight(toHandle(p), toHandle(game::me()));
                   g_stage = 1;
@@ -304,8 +318,8 @@ void tickEscort() {
     }
     if (g_stage == 1 && flat(at, g_goal) < 160.f) {  // the ambush, once
         g_stage = 2;
-        for (int i = 0; i < 4; ++i)
-            spawn(kGangB[i], around(at, 25.f, 40.f), 0, 0, [](const Ped& p) {
+        for (int i = 0; i < 2 + g_difficulty * 2; ++i)
+            spawn(kGangB[i % 4], around(at, 25.f, 40.f), 0, g_difficulty == 2 ? 1 : 0, [](const Ped& p) {
                 const Actor* who = client();
                 if (who) engine::ped::fight(toHandle(p), toHandle(who->ped));
             });
@@ -379,6 +393,17 @@ void tickPurge() {
 int buildMenu() {
     const int id = ui::create("Activities");
     ui::get(id)
+        .list("Difficulty", &g_difficulty, {"Easy", "Normal", "Hard"},
+              "How many enemies and how well armed, and how much time a delivery gives. Applies to the next start or wave.")
+        .action("Random Challenge", "Starts one of the activities for you.", [] {
+            switch (std::rand() % 5) {
+                case 0: startSurvival(); break;
+                case 1: startHit(); break;
+                case 2: startEscort(); break;
+                case 3: startFare(Kind::Taxi); break;
+                default: startFare(Kind::Delivery); break;
+            }
+        })
         .action("Survival", "Waves of armed enemies, stronger each time. It ends when you die. Your best score is kept.", startSurvival)
         .val([] { return util::fmt("%d", record("survival")); })
         .action("Manhunt", "Five stars at once: last as long as you can without losing them or dying.", startManhunt)
@@ -395,6 +420,22 @@ int buildMenu() {
             if (g_kind == Kind::Taxi || g_kind == Kind::Delivery) nextFare();
         })
         .action("Stop Activity", "Ends it and removes everyone it made.", stop);
+    const int records = ui::create("Records");
+    ui::get(records)
+        .info("Survival", "Best score.", [] { return util::fmt("%d", record("survival")); })
+        .info("Manhunt", "Longest time.", [] { return util::fmt("%d s", record("manhunt")); })
+        .info("Taxi Job", "Most fares in one run.", [] { return util::fmt("%d", record("fares")); })
+        .info("Delivery Job", "Most deliveries in one run.", [] { return util::fmt("%d", record("deliveries")); });
+    for (int i = 1; i <= 5; ++i)
+        ui::get(records).info(util::fmt("Course %d", i), "Best time on this race course.", [i] {
+            const int ms = record(util::fmt("race%d", i).c_str());
+            return ms ? util::fmt("%.2f s", ms / 1000.0) : std::string("-");
+        });
+    ui::get(records).action("Reset Records", "Forgets every record.", [] {
+        util::writeFile(util::dataDir() + L"records.txt", "");
+        util::notify("Records cleared");
+    });
+    ui::get(id).link("Records", records, "Your best scores and times.");
     return id;
 }
 
