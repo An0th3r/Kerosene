@@ -3,11 +3,12 @@
 These need a native function GTA VI 1.0.2.1 doesn't have, or one nobody has found yet. The rows are in the menu,
 marked **N/A**, and say what to use instead.
 
-- Liveries and part upgrades (engine power and top speed work). Custom paint and nitrous are in Vehicle > Vehicle
+- Liveries. Custom paint and nitrous are in Vehicle > Vehicle
   Modifications (Vehicle Mods, since 0.10.2): they fit the game's own mod items with the four-cell fit (vehicle, item, false). Paint is matched to the
   nearest of the game's own paints (about 4,000 in 1.0.2.1), so an exact RGB value can land a shade off. A vehicle with
-  no mod component (some can't be modded) ignores the calls: the menu says so. Performance parts are items of each
-  model's own kit, still to be mapped. Unlimited Nitrous is EXP: its natives come from VISE's static research, not yet
+  no mod component (some can't be modded) ignores the calls: the menu says so. Full Upgrade (build 1.0.2.1 only) takes
+  the last part of each slot's list as the best: the game's lists seem ordered by level, but a slot with many parts
+  (one car listed 60 suspensions) may not end on the strongest. Some vehicles list no parts for a slot. Unlimited Nitrous is EXP: its natives come from VISE's static research, not yet
   checked in game here.
 - Wardrobe for NPCs, spawned peds and models you became (0.10.0, EXP, build 1.0.2.1 only): NPC Inspector > Clothing, Spawner >
   Ped Spawner > Clothing and the Wardrobe while you're a model work on the ped's live look through the game's own loader.
