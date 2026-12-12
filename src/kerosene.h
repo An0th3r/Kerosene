@@ -236,6 +236,7 @@ const PaintItem* nearestPaint(uint32_t slotHash, int r, int g, int b);  // the c
 namespace vcustom {
 int buildMenu(const std::function<void(ui::Menu&)>& afterPaint = {});  // Vehicle Modifications; afterPaint adds rows after Paint
 void tick(double now);
+bool* rainbow();
 }  // namespace vcustom
 // Vehicle presets (vehpresets.cpp, 0.9.2): a police / taxi / news car is the plain model with one of the game's
 // police (taxi, news) presets applied, which puts it on that kit with its parts and livery.
@@ -431,6 +432,8 @@ void tick(double now, float dt);  // after freecam::tick
 void drawHud();
 bool active();
 void off();                       // leave Spooner Mode now
+int saveScene(int slot);          // items written, -1: the file can't be written
+void loadScene(int slot);
 void recoverAfterReload();
 void shutdown();                  // DllMain detach: the game window's messages stop coming to us (no natives)
 }  // namespace spooner
@@ -586,6 +589,14 @@ namespace preview {
 bool& enabled();
 void tick(double now);  // UI fiber
 void clear();           // gone, and stays gone until another row is highlighted
+float* distance();      // times the usual distance
+float* spin();          // radians a second
+}
+
+namespace extras {
+int buildMenu();
+void tick(double now, float dt);  // UI fiber
+void off();                       // every effect off (Unload Kerosene)
 }
 
 namespace weapons  {

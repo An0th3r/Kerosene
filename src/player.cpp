@@ -147,6 +147,7 @@ bool g_sixCap = false;          // the cap is at 6 (Set Wanted Level 6)
 bool g_lockWanted = false;      // Lock Wanted Level
 int g_lockedWanted = 0;
 double g_nextWantedLock = 0;
+double g_resetUntil = 0, g_resetNext = 0;  // Clear Wanted Level repeats for a few seconds (0.14.2)
 
 void sixCapOff() {
     if (!g_sixCap) return;
@@ -154,6 +155,7 @@ void sixCapOff() {
     if (!S.neverWanted) PLAYER::SET_MAX_WANTED_LEVEL(5);
 }
 void setWanted(int level) {
+    g_resetUntil = 0;
     Ped p = game::me();
     level = std::max(0, std::min(6, level));
     PLAYER::CLEAR_PLAYER_WANTED_LEVEL(p);
@@ -209,6 +211,35 @@ void clearWantedAndHeat() {
     const Heat after = heatOf(p);
     util::log("player: wanted and heat cleared: records %d -> %d, law standing %08X -> %08X", int(before.records),
               int(after.records), before.standing, after.standing);
+}
+
+// The whole star state, at once: the lock off, the 5-star cap, difficulty and pending reports reset, then the clear is
+// repeated for a few seconds (a chase under way re-adds what one pass removes), then the heat records are erased.
+void wantedPass(const Ped& p) {
+    clearWantedAndHeat();
+    PLAYER::RESET_WANTED_LEVEL_DIFFICULTY(p);
+    AUDIO::CANCEL_ALL_POLICE_REPORTS();
+}
+void resetWanted() {
+    const Ped p = game::me();
+    if (!game::exists(p)) return;
+    g_lockWanted = false;
+    g_lockedWanted = 0;
+    S.wanted = 0;
+    g_sixCap = false;
+    if (!S.neverWanted) PLAYER::SET_MAX_WANTED_LEVEL(5);
+    wantedPass(p);
+    g_resetUntil = util::now() + 4.0;
+    g_resetNext = util::now() + 0.4;
+    util::notify("Clearing every star...");
+}
+void resetWantedTick(const Ped& p, double now) {
+    if (g_resetUntil <= 0 || now < g_resetNext) return;
+    g_resetNext = now + 0.4;
+    wantedPass(p);
+    if (now < g_resetUntil) return;
+    g_resetUntil = 0;
+    heat::clearHeat();  // says what it found
 }
 
 void neverWantedChanged() {
@@ -1012,11 +1043,9 @@ int buildMenu(int wardrobeM, int modelChangerM, int animsM) {
         .rememberUnder("player")  // on the Player page before 0.11.0: its remembered value comes back here
         .action("Clear Wanted Level", "Clears your wanted level and the heat the police keep on you: your crime records, the heat "
                 "on your outfit, looks and vehicle, your criminal status and reports not made yet, so they don't come back "
-                "(the way worldsmith does it). Also puts the usual 5-star cap back after 6 stars.", [] {
-            sixCapOff();
-            clearWantedAndHeat();
-            if (g_lockWanted) g_lockedWanted = 0;
-            util::notify("Wanted level and heat cleared");
+                "(the way worldsmith does it). It repeats for a few seconds, then erases the police records behind the red heat stars. Also "
+                "unlocks Lock Wanted Level and puts the usual 5-star cap back after 6 stars.", [] {
+            resetWanted();
         })
         .integer("Stars", &S.wanted, 0, 6, 1, "%d", "Pick a level, then Set Wanted Level. 6 is the sixth star, above the game's "
                  "usual cap of 5, the way the game allows it at its highest level.")
@@ -1109,6 +1138,7 @@ void tick(double now) {
     Ped p = game::me();
     if (!p.valid()) return;
     wantedLockTick(p, now);
+    resetWantedTick(p, now);
     moneyLockTick(now);
     S.runSpeed = std::max(1.0f, std::min(5.0f, S.runSpeed));
     const float dt = g_lastTick > 0 ? float(now - g_lastTick) : 0.f;

@@ -9,7 +9,6 @@
 namespace preview {
 namespace {
 constexpr double kSettle = 0.35;  // the highlight rests this long first: scrolling a list loads nothing
-constexpr float kSpin = 0.7f;     // radians a second
 const char* const kStandIn = "a_m_m_aa_corporate_formal_mixed_high_00";  // peds.txt
 
 struct Want {
@@ -18,6 +17,7 @@ struct Want {
     bool operator==(const Want& o) const { return key == o.key && weapon == o.weapon; }
 };
 bool g_enabled = true;
+float g_distance = 1.0f, g_spin = 0.7f;
 Want g_want;     // the highlighted row's
 Want g_shown;    // what has been made (or tried)
 Want g_skip;     // cleared by a spawn: not again until another row
@@ -54,7 +54,7 @@ void build(const Want w) {
     if (loaded && w == g_want && game::exists(me)) {
         const bool vehicle = !w.weapon && game::modelIsVehicle(model);
         const bool ped = w.weapon || game::modelIsPed(model);
-        Vector3 pos = game::offset(me, 0.f, vehicle ? 8.f : ped ? 3.f : 5.f, 0.f);
+        Vector3 pos = game::offset(me, 0.f, (vehicle ? 8.f : ped ? 3.f : 5.f) * g_distance, 0.f);
         float z = 0;
         if (game::groundZ(pos, &z) && std::fabs(z - pos.z) < 6.f) pos.z = vehicle ? z + 0.5f : z;
         if (vehicle) {
@@ -95,6 +95,8 @@ void build(const Want w) {
 }  // namespace
 
 bool& enabled() { return g_enabled; }
+float* distance() { return &g_distance; }
+float* spin() { return &g_spin; }
 
 void clear() {
     g_skip = highlighted();
@@ -121,7 +123,7 @@ void tick(double now) {
         if (!jobs::post("Preview", [next] { build(next); })) g_building = false;
     }
     if (g_entity.valid() && game::exists(g_entity)) {
-        g_angle += kSpin * (dt > 0.f && dt < 0.2f ? dt : 0.f);
+        g_angle += g_spin * (dt > 0.f && dt < 0.2f ? dt : 0.f);
         ENTITY::SET_ENTITY_HEADING(g_entity, g_angle);
     }
 }

@@ -21,6 +21,9 @@
 // switching); the game's firing is switched off as well, since larp also polls the buttons.
 // Tried and dropped: low-level mouse and keyboard hooks, a WH_GETMESSAGE hook (no events; the keyboard hook crashed).
 #include "kerosene.h"
+#include <filesystem>
+#include <sstream>
+#include <fstream>
 
 #include <atomic>
 #include <cstring>
@@ -1522,6 +1525,40 @@ void recoverAfterReload() {
     if (exists(p)) ENTITY::FREEZE_ENTITY_POSITION(p, FALSE);
     saveState(false);
     util::log("spooner: recovered the camera after an unload in Spooner Mode");
+}
+
+// Scenes (0.14.2): what the Spooner has placed, saved to Kerosene\\scene<slot>.txt and made again.
+int saveScene(int slot) {
+    std::ofstream f(std::filesystem::path(util::dataDir() + L"scene" + std::to_wstring(slot) + L".txt"));
+    if (!f) return -1;
+    int n = 0;
+    for (const Rec& r : g_db) {
+        if (!r.spawned || !r.key || !game::exists(r.e)) continue;
+        const Vector3 p = game::coords(r.e), rot = rotDeg(r.e);
+        f << r.key << ' ' << p.x << ' ' << p.y << ' ' << p.z << ' ' << rot.x << ' ' << rot.y << ' ' << rot.z << ' ' << r.frozen
+          << ' ' << r.collision << ' ' << r.visible << ' ' << r.alpha << ' ' << r.name << '\n';
+        ++n;
+    }
+    return n;
+}
+void loadScene(int slot) {
+    std::ifstream f(std::filesystem::path(util::dataDir() + L"scene" + std::to_wstring(slot) + L".txt"));
+    std::vector<SpawnReq> list;
+    std::string line;
+    while (f && std::getline(f, line) && list.size() < 200) {
+        std::istringstream in(line);
+        SpawnReq q;
+        in >> q.key >> q.pos.x >> q.pos.y >> q.pos.z >> q.rot.x >> q.rot.y >> q.rot.z >> q.frozen >> q.collision >> q.visible >> q.alpha;
+        if (!in || !q.key) continue;
+        std::getline(in >> std::ws, q.name);
+        q.rotGiven = q.copy = true;
+        list.push_back(q);
+    }
+    if (list.empty()) return util::notify("This scene slot is empty");
+    jobs::post("Loading a scene", [list] {
+        for (const SpawnReq& q : list) spawnJob(q);
+        util::notify("Scene loaded: %d item(s)", int(list.size()));
+    });
 }
 
 int buildMenu() {

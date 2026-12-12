@@ -20,6 +20,7 @@
 // A fit that doesn't show in the slot 0.4 s later is said once (the car may have no mod component: then the game
 // ignores the calls). Everything on the UI fiber: menu actions and vcustom::tick.
 #include "kerosene.h"
+#include <cmath>
 
 #include <iterator>
 
@@ -150,6 +151,21 @@ void paint(bool primary, bool secondary, bool loud) {
 
 void live(bool primary) {
     if (g_live && game::exists(game::vehicle())) paint(primary, !primary, false);
+}
+
+bool g_rainbow = false;
+double g_nextHue = 0;
+float g_hue = 0;
+// Rainbow Paint (0.14.2): the paint goes round the colour wheel, four times a second, on the car you're in.
+void tickRainbow(double now) {
+    if (!g_rainbow || now < g_nextHue) return;
+    g_nextHue = now + 0.25;
+    if (!game::exists(game::vehicle()) || !natives() || vmods::paints().empty()) return;
+    g_hue = g_hue >= 330.f ? 0.f : g_hue + 30.f;
+    const float x = 1.f - std::fabs(std::fmod(g_hue / 60.f, 2.f) - 1.f);
+    const float c[6][3] = {{1, x, 0}, {x, 1, 0}, {0, 1, x}, {0, x, 1}, {x, 0, 1}, {1, 0, x}};
+    for (int k = 0; k < 3; ++k) g_rgb[k] = g_rgb[3 + k] = int(c[int(g_hue / 60.f) % 6][k] * 255.f);
+    paint(true, true, false);
 }
 
 std::string nitrousState() {
@@ -321,7 +337,9 @@ void tick(double now) {
             }
         }
     }
+    tickRainbow(now);
     tickNitro(now);
 }
 
+bool* rainbow() { return &g_rainbow; }
 }  // namespace vcustom
