@@ -187,6 +187,25 @@ void tickStunts() {
 // ---- launch control: brake and throttle held still, then let the brake go --------------------------------------------
 float g_charge = 0;
 
+// ---- stopwatch and countdown -------------------------------------------------------------------------------------------
+bool g_watch = false;
+double g_watchFrom = 0, g_countEnd = 0;
+int g_minutes = 3;
+
+void tickClocks() {
+    if (g_watch) {
+        const double t = g_now - g_watchFrom;
+        ui::text(util::fmt("%d:%04.1f", int(t) / 60, std::fmod(t, 60.0)), 0.5f, 0.16f, 0.030f, 0xFFFFFFFF, 1);
+    }
+    if (g_countEnd <= 0) return;
+    const double left = g_countEnd - g_now;
+    if (left <= 0) {
+        g_countEnd = 0;
+        return util::notify("Time's up!");
+    }
+    ui::text(util::fmt("%d:%02d", int(left) / 60, int(left) % 60), 0.5f, 0.20f, 0.030f, 0xFFD23CFF, 1);
+}
+
 void tickLaunch(float dt) {
     const Vehicle v = game::vehicle();
     if (!game::driverSeat() || !game::exists(v)) {
@@ -229,6 +248,11 @@ int buildMenu() {
         .noSave()
         .toggle("Launch Control", &g_launch, "Stopped, hold throttle and brake, then let the brake go: the longer you held, "
                 "the harder it leaves.")
+        .toggle("Stopwatch", &g_watch, "A timer on screen, from zero each time you switch it on.", [] { g_watchFrom = util::now(); })
+        .noSave()
+        .integer("Countdown Minutes", &g_minutes, 1, 60, 1, "%d", "Length of the countdown.")
+        .action("Start Countdown", "Counts down on screen and tells you when it ends.", [] { g_countEnd = util::now() + g_minutes * 60.0; })
+        .action("Stop Countdown", "Removes it.", [] { g_countEnd = 0; })
         .info("Distance", "Since the game started.", [] { return util::fmt("%.1f km", g_distance / 1000.0); })
         .info("Top Speed", "Since the game started.", [] { return util::fmt("%.0f km/h", g_top); })
         .info("Longest Jump", "In a vehicle, since the game started.", [] { return util::fmt("%.0f m", g_longest); })
@@ -242,6 +266,7 @@ void tick(double now, float dt) {
     if (!game::exists(game::me())) return;
     tickStats(dt);
     tickStunts();
+    tickClocks();
     if (g_launch) tickLaunch(dt);
     if (g_playing) tickReplay(dt);
     else if (g_cinematic) {
@@ -255,7 +280,8 @@ void tick(double now, float dt) {
 }
 
 void off() {
-    g_cinematic = g_playing = g_stunts = g_slowJumps = g_launch = false;
+    g_cinematic = g_playing = g_stunts = g_slowJumps = g_launch = g_watch = false;
+    g_countEnd = 0;
     closeCam();
     endSlow();
 }

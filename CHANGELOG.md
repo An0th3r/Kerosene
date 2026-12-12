@@ -5,6 +5,20 @@ Kerosene was called Vice VI up to 0.4.2-alpha; entries before 0.5.0 use the old 
 Versions follow MAJOR.MINOR.PATCH with a tag while in development (`-alpha`, `-beta`). The version lives in
 `src/version.h`; bump it and add an entry here for every build you hand out.
 
+## 0.14.4-alpha (2026-12-12)
+
+**Difficulty, records, clocks and surprise teleport.**
+
+Added
+- **Difficulty and Random Challenge.** Easy, Normal or Hard activities, or let the menu pick one.
+- **Records page.** Best scores, and race times now kept between sessions.
+- **Stopwatch and countdown.** On screen, in Cameras and Driving.
+- **Surprise Me.** Teleports you to a random place.
+- **Credits page.** Everyone behind Kerosene, on the main menu.
+
+Changed
+- **Activity destinations.** Taxi, delivery and escort markers now use named places of the map.
+
 ## 0.14.3-alpha (2026-12-12)
 
 **Activities, cameras, driving and menu comfort.**
