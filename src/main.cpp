@@ -49,6 +49,7 @@ void buildMenus() {
     const int activitiesM = activities::buildMenu();
     const int cinemaM = cinema::buildMenu();
     const int comfortM = comfort::buildMenu();
+    const int creditsM = credits::buildMenu();
     (void)locs;
 
     ui::get(spawnerM)
@@ -92,6 +93,8 @@ void buildMenus() {
             .link("Mission", mission, "Force a mission fail.");
         if (addons::known() > 0)
             m.link("Addons", addonsM, "Pages added by other plugins that use Kerosene's addon API.");
+        m.link("Credits", creditsM, "Everyone behind Kerosene.")
+            .markNew("0.14.4");
         m.link("Settings", settingsM, "Appearance, language, hotkeys (keyboard and controller), "
                "Remember Options, NEW tags, experimental options, turn everything off.");
     };

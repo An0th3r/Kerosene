@@ -454,6 +454,10 @@ void off();
 namespace comfort {
 int buildMenu();
 }  // namespace comfort
+// Credits (credits.cpp, 0.14.4).
+namespace credits {
+int buildMenu();
+}  // namespace credits
 // Noclip: fly you (or the vehicle you're in) through everything; really moves you (noclip.cpp).
 namespace noclip {
 void toggleRow(ui::Menu& m);  // Noclip, Noclip Speed, Noclip Transparency rows (Player menu)
