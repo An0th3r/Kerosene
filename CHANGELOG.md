@@ -7,10 +7,10 @@ Versions follow MAJOR.MINOR.PATCH with a tag while in development (`-alpha`, `-b
 
 ## 0.14.11-alpha (2026-12-13)
 
-**No Crash Slow Motion fix.**
+**No Crash Slow Motion, partial fix.**
 
-Fixed
-- **Slow motion on crashes** (#18). The game has to be told on every frame, and the menu missed some. ViceHook now repeats it in between. If you still get it right after loading, turn the option off and on again.
+Changed
+- **Slow motion on crashes** (#18). ViceHook now repeats the call that turns it off on the frames the menu missed. **Not fully fixed:** it can still happen, for example against concrete or in traffic.
 
 ## 0.14.10-alpha (2026-12-13)
 
