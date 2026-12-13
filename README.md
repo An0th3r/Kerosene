@@ -75,8 +75,9 @@ Every change, with credits, is in the [changelog](CHANGELOG.md).
 ## Install
 
 1. Download the zip for your build (the table at the top) from [this repository's releases](https://github.com/ArizakiDev/Kerosene-Optimized/releases/latest).
-2. Extract it and double-click **`install.bat`**: **[1]** finds your game, or **[2]** drag in the file you start the
-   game with. It backs up what it replaces, needs no admin rights and nothing from the internet.
+2. Extract it and double-click **`install.bat`**: **[1]** finds your game, or **[2]** drag in your emulator's .exe
+   ([which one?](#which-exe-do-i-drag-in)). It backs up what it replaces, needs no admin rights and nothing from the
+   internet.
 3. Start the game and press the menu key:
 
 | Emulator | Menu key |
@@ -86,6 +87,45 @@ Every change, with credits, is in the [changelog](CHANGELOG.md).
 | larp, GIMZZY's build, larp-amd, LarpCity, MiniXS, bandaid, Vodka | **F4** |
 | Nerr | **F5** |
 | Any, on a pad | **RB + d-pad left** (R1 + left) |
+
+### Which .exe do I drag in?
+
+Start the game, press **Ctrl+Shift+Esc**, go to **Details**, right-click your emulator's .exe and pick **Open file
+location**: a folder opens with it selected. Close the game, run `install.bat`, press **2**, drag that .exe in and press
+Enter.
+
+**1. Find it.** Start the game, press **Ctrl+Shift+Esc**, go to **Details** and find your emulator's .exe (the table
+below says which one).
+
+
+<p align="center">
+  <img src="https://github.com/user-attachments/assets/5c43d157-2083-472a-81ad-18f623a956c4" alt="Task Manager's Details tab with larp.exe selected" width="100%">
+</p>
+
+**2. Open its folder.** Right-click it and pick **Open file location**: a folder opens with the .exe selected. Leave
+that folder open and close the game.
+
+<p align="center">
+  <img src="https://github.com/user-attachments/assets/2d5fd303-1e26-4acd-b3f0-8b48de2f9c75" alt="Right-click larp.exe, Open file location: its folder opens with larp.exe selected" width="100%">
+</p>
+
+**3. Drag it in.** Run `install.bat`, press **2**, drag that .exe onto the window and press **Enter**.
+<p align="center">
+  <img src="https://github.com/user-attachments/assets/3d3e0033-87cf-4ef2-8147-54eb56b41ba0" alt="install.bat: press 2, drag larp.exe in, press Enter" width="100%">
+</p>
+
+| Your build | Drag in | Zip |
+|---|---|---|
+| larp (CNF), GIMZZY's build, larp-amd, LarpCity, Nerr | `larp.exe` | larp |
+| Vodka | `vodka.exe` | larp |
+| bandaid | `bandaid.exe` | larp |
+| MiniXS | `MiniXS.exe` | larp |
+| VIctory | `victory.exe` | victory-darner |
+| foxhound | `foxhound.exe` | victory-darner |
+| Ocean Drive | `OceanDrive.exe` | victory-darner |
+| darner | `darner.exe` | victory-darner |
+
+Not a launcher (`vodka-launcher.exe`, `larp-launcher.exe`, `Nerr Launcher.exe`) and not the game's own .exe.
 
 **Updating:** close the game and double-click **`update.bat`** (in the zip and in your `Kerosene` folder). It finds
 every copy, checks the download against the release's SHA-256 list and keeps your settings. Installing by hand, per
@@ -161,10 +201,11 @@ Experimental Options locks them); **N/A** = no native for it in 1.0.2.1 yet (the
 
 ## Languages
 
-English (default), 简体中文 (by [xuanwoa](https://github.com/xuanwoa)), Français, Deutsch, Español (Latinoamérica),
+English (default), 简体中文 (by [xuanwoa](https://github.com/xuanwoa)), Français, Deutsch, Polski, Español (Latinoamérica),
 Português (Brasil), Русский and Türkçe: **Settings > Language**, then reload the plugins (saved as `language=fr-FR` and
-so on in `Kerosene\settings.ini`). Clothing, vehicle and weapon names are the game's own in each of its languages;
-anything not translated yet shows in English. To translate: [docs/TRANSLATING.md](docs/TRANSLATING.md).
+so on in `Kerosene\settings.ini`). Polish covers menu text and selected category labels. Where localized, clothing,
+vehicle and weapon names come from the game. Entries without an override show in English.
+To translate: [docs/TRANSLATING.md](docs/TRANSLATING.md).
 
 ## Controls
 
