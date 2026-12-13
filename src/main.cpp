@@ -197,6 +197,7 @@ void uiMain() {
             if (!recovered && game::me().valid()) {
                 freecam::recoverAfterReload();
                 noclip::recoverAfterReload();
+                wardrobe::recoverAfterReload();
                 recovered = true;
             }
             PERF("pads::tick", pads::tick());       // the pad reader's log lines; the game's GameInput filter (pads.cpp)
@@ -245,6 +246,7 @@ void uiMain() {
             PERF("npc::drawHud", npc::drawHud());
             PERF("freecam::drawHud", freecam::drawHud());
             PERF("noclip::drawHud", noclip::drawHud());
+            PERF("wardrobe::drawHud", wardrobe::drawHud());
             PERF("visuals::draw", visuals::draw());
             PERF("speedometer::draw", speedometer::draw());
             perf::frameEnd(now);

@@ -597,6 +597,8 @@ bool load(const Ped& p, Contents* out, std::string* why, int who = -1); // what 
 int equip(int inv, const uint64_t guid[2], bool on, uint32_t reason = 0);                  // put on / take off an owned item
 int buildMenu();
 void tick(double now);
+void drawHud();              // Wardrobe preview: its status line
+void recoverAfterReload();   // Wardrobe preview: the camera, after an unload while it was on
 void testWear(uint32_t id);  // lab: the menu's wear path
 bool isStoryCharacter(const Ped& p);      // p is Jason or Lucia (the Wardrobe's own test)
 void wearOn(const Ped& p, uint32_t id);   // one catalog piece onto any ped's live look (posts the job)

@@ -5,6 +5,21 @@ Kerosene was called Vice VI up to 0.4.2-alpha; entries before 0.5.0 use the old 
 Versions follow MAJOR.MINOR.PATCH with a tag while in development (`-alpha`, `-beta`). The version lives in
 `src/version.h`; bump it and add an entry here for every build you hand out.
 
+## Unreleased
+
+**See a piece on Jason or Lucia before you take it, and a look Kerosene builds stays after a save and a load.**
+
+Added
+- **Wardrobe > Preview** (EXP, on by default): rest on a piece in Clothing or Hair & Body and the character shows it,
+  the way the game's shops do. Nothing is added to the wardrobe; another row or leaving the page puts the look back,
+  selecting the piece keeps it. **Preview Camera**: a script camera framed on the category (head for hair, feet for
+  shoes), orbiting with the gameplay camera, Z / X zoom.
+- **Wardrobe > Keep In Save** (EXP, on by default) and **Save Look Now**: after a Wardrobe change the look the story
+  character shows is written into the character's own outfits with the natives the safe-house mirror uses
+  (F3C87E2F9F2FF6B1, C4A66B60B1AB2291 / 01905CE10F8F2159, FE3B247C095DE5E5). The game dresses Jason and Lucia from those
+  outfits after a load, so hairstyles and live-look pieces now survive a save and a reload, also with Kerosene removed.
+  Not while Stay Undressed, Wear Their Look, a Character Look or a mission outfit is on.
+
 ## 0.11.1-alpha (2026-12-12)
 
 **Smooth again with Kerosene loaded: no more stutter after Wear Their Look, no more hitches on a steady beat, and one menu
