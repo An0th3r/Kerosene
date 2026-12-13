@@ -114,6 +114,9 @@ folder.
   1,424 animations, NPC Inspector
 - **Menu:** Favorites (F on any on/off row, then all of them on or off with one row), Remember Options,
   Key Bindings, hotkeys on keyboard or pad, 8 languages, custom themes, addons
+- **Training levels (game 1.0.2.1):** Player > Jason & Lucia > Training Levels. Set each character's strength,
+  cardio or focus level and points, and the completed workouts within a strength or cardio level. Each lock keeps its
+  current values between sessions. Each character becomes editable as soon as the game loads their data. After a strength change, save and load that save again to update the visible body.
 - **Spawning:** all 327 vehicles of the game in its own categories, 20 police, coast guard, military and taxi versions
   (Police Lowline, Stanier, Buffalo, Granger, Lurepredator...), and 2,535 peds, plus a player model changer (become
   any ped and keep control), **Play as Nearest NPC** (take over a person in the street and switch back, 0.10.1), **Copy Nearest NPC**

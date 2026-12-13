@@ -101,3 +101,12 @@ void startDuel() {
     });
 }
 ```
+
+## Ajouts 0.14.5
+
+- **Super coup de poing** (Extras > Fun) : ce que vous frappez à la main est projeté.
+- **Tornade** (Extras > Chaos) : un tourbillon qui avance et soulève ce qu'il touche. À désactiver pour l'arrêter.
+- **Full Upgrade** (Véhicule > Modifications) : les meilleures pièces du véhicule, version du jeu 1.0.2.1.
+- **Entraînement** (Joueur > Jason & Lucia > Training Levels) : force, cardio et concentration.
+- **Repères de la carte** (Visuels > Map ESP) : se téléporter au plus proche, le marquer comme fait
+  (`Kerosene\map_done.txt`).

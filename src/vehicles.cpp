@@ -738,6 +738,16 @@ void repair(Vehicle v) {
     VEHICLE::SET_VEHICLE_PETROL_TANK_HEALTH(v, 1000.f);
     VEHICLE::SET_VEHICLE_DIRT_LEVEL(v, 0.f);
 }
+// Auto Repair's test (upstream issue #130): a full repair also puts turrets and other moving parts back where they
+// started, so it runs only once the vehicle has really taken damage.
+bool damaged(Vehicle v) {
+    if (VEHICLE::GET_VEHICLE_ENGINE_HEALTH(v) < 999.f || VEHICLE::GET_VEHICLE_BODY_HEALTH(v) < 999.f ||
+        VEHICLE::GET_VEHICLE_PETROL_TANK_HEALTH(v) < 999.f)
+        return true;
+    for (int i = 0; i < 6; ++i)
+        if (VEHICLE::IS_VEHICLE_TYRE_BURST(v, i, FALSE)) return true;
+    return false;
+}
 Vehicle needVehicle() {
     Vehicle v = game::vehicle();
     if (!v.valid()) util::notify("Get in a vehicle first");
@@ -1124,7 +1134,10 @@ void tick(double now) {
         VEHICLE::SET_VEHICLE_CAN_BE_VISIBLY_DAMAGED(v, FALSE);
         VEHICLE::SET_VEHICLE_TYRES_CAN_BURST(v, FALSE);
     }
-    if (g_autoRepair) repair(v);
+    if (g_autoRepair) {
+        if (damaged(v)) repair(v);
+        else VEHICLE::SET_VEHICLE_DIRT_LEVEL(v, 0.f);
+    }
     if (g_keepClean) VEHICLE::SET_VEHICLE_DIRT_LEVEL(v, 0.f);
     if (g_engineOn) VEHICLE::SET_VEHICLE_ENGINE_ON(v, TRUE, TRUE, FALSE);
     if (g_freezeVeh) ENTITY::FREEZE_ENTITY_POSITION(v, TRUE);

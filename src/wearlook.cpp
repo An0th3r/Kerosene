@@ -380,9 +380,13 @@ bool diffBefore(const std::vector<metaped::Worn>& want, const Ped& p, Diff* d) {
     // A piece of a category that isn't clothing, an accessory or hair (the body, and the categories Kerosene has no name
     // for: tattoos, makeup, skin detail) comes with the build and the game's dressing, not one by one: in game
     // (2026-12-11) eight of them "didn't go back on" by key, 4 s of loads, and the next dressing brought them all.
-    auto sort = [d](const metaped::Worn& x, std::vector<metaped::Worn>& list) {
-        if (metaped::bodyPart(x.cat)) d->body = true;
-        else if (!metaped::listable(x.cat)) d->other = true;
+    // Fingernails are a body part the game gives back only with its own: a nail job applied
+    // with Kerosene (never a salon, so not in the story record) is on the ped now and gone
+    // after a build, and that alone must never make a way back fail.
+    auto nails = [](uint32_t c) { return c == 0xB7F3ECA1u || c == 0xC97C0C01u || c == 0x2F8556CDu; };
+    auto sort = [d, &nails](const metaped::Worn& x, std::vector<metaped::Worn>& list) {
+        if (metaped::bodyPart(x.cat) && !nails(x.cat)) d->body = true;
+        else if (!metaped::listable(x.cat) || nails(x.cat)) d->other = true;
         else list.push_back(x);
     };
     for (const metaped::Worn& x : on)
@@ -830,8 +834,13 @@ void backTick(double now) {
     Back& b = g_back[w];
     if (now - b.winStart > 60.0) b.winStart = now, b.fixes = 0;
     if (++b.fixes > 4) {
+        // Not just paused for this session: the guard is off for good (kept in wear_look.ini).
+        // A part the game never gives back would otherwise rebuild them every half second,
+        // every session, for nothing.
         b.paused = true;
-        util::log("way back: the game put the look's pieces back on %s %d times in a minute: paused (%s)", whoName(w), b.fixes - 1, named(left).c_str());
+        b.guard = false;
+        save();
+        util::log("way back: the game put the look's pieces back on %s %d times in a minute: the guard is off (%s)", whoName(w), b.fixes - 1, named(left).c_str());
         util::notify(i18n::tr("The game keeps dressing %s in a look they wore: press Restore Original Character outside a mission or cutscene").c_str(),
                      whoName(w));
         return;

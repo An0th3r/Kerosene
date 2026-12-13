@@ -5,6 +5,20 @@ Kerosene was called Vice VI up to 0.4.2-alpha; entries before 0.5.0 use the old 
 Versions follow MAJOR.MINOR.PATCH with a tag while in development (`-alpha`, `-beta`). The version lives in
 `src/version.h`; bump it and add an entry here for every build you hand out.
 
+## 0.14.5-alpha (2026-12-13)
+
+**Full Upgrade, training levels and what players asked for.**
+
+Added
+- **Full Upgrade.** The best parts the game lists for your vehicle, and a part per slot (Gamen0ut, #133).
+- **Training Levels.** Strength, cardio and focus for Jason and Lucia, with locks (#134).
+- **Super Punch and Tornado.** In Extras, under Fun and Chaos (asked for in #126).
+- **Map markers to collect.** Teleport to the nearest one and mark it done, in Visuals > Map ESP (#136).
+
+Fixed
+- **Auto Repair and turrets.** It now repairs only real damage, so turrets stay where you turned them (#130).
+- **Wear Their Look stutter.** A nail job no longer rebuilds the character over and over (nathanielpj90-ctrl, #117).
+
 ## 0.14.4-alpha (2026-12-12)
 
 **Difficulty, records, clocks and surprise teleport.**

@@ -43,6 +43,7 @@ const Credit kCode[] = {
     {"GoodSmarts", "Code contributions.", nullptr},
     {"saucecode", "Code contributions.", nullptr},
     {"Maxello1", "Code contributions.", nullptr},
+    {"Daniel210191", "Code contributions.", nullptr},
     {"AC-Storm-YT", "Code contributions.", nullptr},
     {"herabel", "Code contributions.", nullptr},
     {"nathanielpj90-ctrl", "Code contributions.", nullptr},

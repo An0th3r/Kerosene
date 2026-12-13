@@ -28,6 +28,9 @@ bool g_ghostDoors = false;
 bool g_meteors = false, g_blackHole = false, g_launcher = false, g_carRain = false, g_animalRain = false;
 bool g_hornBoost = false, g_drift = false, g_forceField = false, g_bulletTime = false, g_fireworks = false;
 bool g_photo = false;
+bool g_superPunch = false, g_tornado = false;
+double g_nextPunch = 0;
+Vector3 g_twister{}, g_twisterStep{};
 
 double g_now = 0;
 double g_nextDoor = 0, g_nextMeteor = 0, g_nextRain = 0, g_nextShot = 0, g_nextList = 0, g_nextFirework = 0;
@@ -198,22 +201,32 @@ void tickChaos() {
 
 // Black Hole and Force Field move what's near: the list is read four times a second, the pushes are every frame.
 void tickPulls() {
-    if (!g_blackHole && !g_forceField) return;
+    if (!g_blackHole && !g_forceField && !g_tornado) return;
     if (g_now >= g_nextList) {
         g_nextList = g_now + 0.25;
         g_peds = game::nearbyPeds(70.f, 32);
         g_cars = game::nearbyVehicles(70.f, 32);
+        if (g_tornado) g_twister = add(g_twister, g_twisterStep);
     }
     const Vector3 me = game::coords(game::me());
     const Vehicle mine = game::vehicle();
     auto move = [&](const Entity& e) {
         if (!game::exists(e) || e == game::me() || e == mine) return;
         const Vector3 p = game::coords(e);
+        if (g_tornado) {
+            const float dx = p.x - g_twister.x, dy = p.y - g_twister.y;
+            const float d = std::sqrt(dx * dx + dy * dy);
+            if (d < 22.f) {  // round the funnel, drawn towards it and lifted
+                const float n = std::max(d, 1.f), lift = p.z - g_twister.z < 30.f ? 7.f : -2.f;
+                ENTITY::SET_ENTITY_VELOCITY(e, game::vec((-dy * 18.f - dx * 6.f) / n, (dx * 18.f - dy * 6.f) / n, lift));
+                return;
+            }
+        }
         if (g_blackHole) {
             const float d = game::dist(p, g_holeAt);
             if (d > 1.f) ENTITY::SET_ENTITY_VELOCITY(e, mul(game::vec(g_holeAt.x - p.x, g_holeAt.y - p.y, g_holeAt.z - p.z),
                                                           std::min(30.f, 8.f + d * 0.5f) / d));
-        } else {
+        } else if (g_forceField) {
             const float d = game::dist(p, me);
             if (d > 0.5f && d < 10.f)
                 ENTITY::SET_ENTITY_VELOCITY(e, add(mul(game::vec(p.x - me.x, p.y - me.y, 0.f), 18.f / d), game::vec(0, 0, 4.f)));
@@ -221,6 +234,24 @@ void tickPulls() {
     };
     for (const Ped& p : g_peds) move(p);
     for (const Vehicle& v : g_cars) move(v);
+}
+
+// Super Punch: what you hit by hand flies off. Ten times a second, whatever near you took damage from you.
+void tickPunch() {
+    if (!g_superPunch || g_now < g_nextPunch) return;
+    g_nextPunch = g_now + 0.1;
+    const Ped me = game::me();
+    if (game::vehicle().valid() || PED::IS_PED_SHOOTING(me)) return;
+    const Vector3 from = game::coords(me);
+    auto punch = [&](const Entity& e) {
+        if (!game::exists(e) || e == me || !ENTITY::HAS_ENTITY_BEEN_DAMAGED_BY_ENTITY(e, me, TRUE, FALSE)) return;
+        ENTITY::CLEAR_ENTITY_LAST_DAMAGE_ENTITY(e);
+        const Vector3 p = game::coords(e);
+        const float d = std::max(0.5f, game::dist(p, from));
+        ENTITY::SET_ENTITY_VELOCITY(e, game::vec((p.x - from.x) * 35.f / d, (p.y - from.y) * 35.f / d, 9.f));
+    };
+    for (const Ped& p : game::nearbyPeds(5.f, 8)) punch(p);
+    for (const Vehicle& v : game::nearbyVehicles(7.f, 4)) punch(v);
 }
 
 // ---- driving fun ------------------------------------------------------------------------------------------------------
@@ -552,6 +583,13 @@ int buildMenu() {
             if (g_blackHole) g_holeAt = add(game::coords(game::me()), add(mul(camDir(), 25.f), game::vec(0, 0, 8.f)));
         })
         .noSave()
+        .toggle("Tornado", &g_tornado, "A funnel 30 m ahead that drifts off, spinning and lifting people and vehicles.", [] {
+            if (!g_tornado) return;
+            const Vector3 dir = camDir();
+            g_twister = add(game::coords(game::me()), game::vec(dir.x * 30.f, dir.y * 30.f, 0.f));
+            g_twisterStep = game::vec(dir.x * 0.6f, dir.y * 0.6f, 0.f);
+        })
+        .noSave()
         .toggle("Vehicle Launcher", &g_launcher, "Each shot also throws a car where you aim. Old ones are deleted.")
         .noSave()
         .toggle("Vehicle Rain", &g_carRain, "Cars fall around you. 14 at most, the oldest go.")
@@ -568,6 +606,8 @@ int buildMenu() {
 
     ui::get(fun)
         .toggle("Gravity Gun", &g_gravityGun, "Menu closed: hold G on a vehicle, person or object to carry it, let go to throw it.")
+        .noSave()
+        .toggle("Super Punch", &g_superPunch, "People and vehicles you hit by hand are sent flying.")
         .noSave()
         .toggle("Force Field", &g_forceField, "Throws back whatever comes within 10 m.")
         .noSave()
@@ -652,6 +692,7 @@ void tick(double now, float dt) {
     if (g_ghostDoors) tickGhostDoors();
     tickChaos();
     tickPulls();
+    tickPunch();
     tickDriving(dt);
     tickGravityGun();
     tickTime();
@@ -662,6 +703,7 @@ void tick(double now, float dt) {
 void off() {
     g_ghostDoors = g_meteors = g_blackHole = g_launcher = g_carRain = g_animalRain = false;
     g_hornBoost = g_drift = g_forceField = g_bulletTime = g_fireworks = g_gravityGun = false;
+    g_superPunch = g_tornado = false;
     *vcustom::rainbow() = false;
     if (g_photo) {
         g_photo = false;

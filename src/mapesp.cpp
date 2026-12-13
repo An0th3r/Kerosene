@@ -14,6 +14,8 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <filesystem>
+#include <fstream>
 #include <functional>
 #include <locale>
 #include <sstream>
@@ -82,6 +84,7 @@ struct Marker {
     float x = 0, y = 0;
     int group = G_OTHER;
     std::string base;  // "type: name" or the longer of the two, already shortened
+    bool done = false;  // marked by you (map_done.txt): not shown again
 };
 std::vector<Marker> g_markers;
 bool g_loaded = false, g_missing = false;
@@ -105,6 +108,16 @@ bool number(const std::string& s, float* out) {
     if (in >> tail) return false;
     *out = v;
     return true;
+}
+
+std::wstring doneFile() { return util::dataDir() + L"map_done.txt"; }
+std::string doneKey(const Marker& m) { return util::fmt("%d %.0f %.0f", m.group, m.x, m.y); }
+
+void saveDone() {
+    std::ofstream out(std::filesystem::path(doneFile()), std::ios::binary | std::ios::trunc);
+    out << "# Map ESP markers you marked as done\n";
+    for (const Marker& m : g_markers)
+        if (m.done) out << doneKey(m) << "\n";
 }
 
 void loadData() {
@@ -134,6 +147,11 @@ void loadData() {
         const std::string joined = name.empty() ? type : type.empty() ? name : type + ": " + name;
         m.base = util::utf8Prefix(joined, kLabelChars);
         g_markers.push_back(std::move(m));
+    }
+    if (util::fileExists(doneFile())) {
+        std::vector<std::string> done = util::readLines(doneFile());
+        std::sort(done.begin(), done.end());
+        for (Marker& m : g_markers) m.done = std::binary_search(done.begin(), done.end(), doneKey(m));
     }
     if (bad) util::log("map: %zu markers (%d bad lines skipped)", g_markers.size(), bad);
     else util::log("map: %zu markers", g_markers.size());
@@ -196,7 +214,7 @@ bool stepScan(double now) {
         const size_t end = std::min(g_markers.size(), s.i + size_t(256));
         for (; s.i < end; ++s.i) {
             const Marker& m = g_markers[s.i];
-            if (!S.group[m.group]) continue;
+            if (!S.group[m.group] || m.done) continue;
             const float dx = m.x - s.at.x, dy = m.y - s.at.y;
             const float d2 = dx * dx + dy * dy;
             if (d2 <= s.r2) addSel(Sel{d2, s.i});
@@ -644,6 +662,31 @@ void buildRadarRows(ui::Menu& m) {
                 i18n::tr("Scale each new blip up. Not yet tested in game; a fault disables only the scale."), sv);
 }
 
+// The nearest marker of the categories that are on, not marked done, at least `from` metres away.
+Marker* nearestMarker(float from) {
+    const Ped me = game::me();
+    if (!me.valid()) return nullptr;
+    const Vector3 at = game::coords(me);
+    Marker* best = nullptr;
+    float bestD2 = 0;
+    for (Marker& m : g_markers) {
+        if (!S.group[m.group] || m.done) continue;
+        const float dx = m.x - at.x, dy = m.y - at.y, d2 = dx * dx + dy * dy;
+        if (d2 < from * from || (best && d2 >= bestD2)) continue;
+        best = &m;
+        bestD2 = d2;
+    }
+    if (!best) util::notify("No marker left in the categories that are on");
+    return best;
+}
+
+void rescan() {
+    g_scan.active = false;
+    g_scan.cands.clear();
+    g_nextScan = 0;
+    g_blipForce = true;
+}
+
 void buildRows(ui::Menu& m) {
     auto sv = [] { save(); };
     if (g_missing)
@@ -655,6 +698,30 @@ void buildRows(ui::Menu& m) {
                [] { return util::fmt(i18n::tr("%zu markers").c_str(), g_markers.size()); });
     m.toggle(i18n::tr("Map ESP"), &S.enabled,
              i18n::tr("Static world markers around you, from mods\\Kerosene\\mapmarkers.txt."), sv)
+        .action(i18n::tr("Teleport to Nearest"), i18n::tr("To the closest marker of the categories that are on, 20 m away or more."),
+                [] {
+                    const Marker* n = nearestMarker(20.f);
+                    if (!n) return;
+                    teleport::Request r;
+                    r.to = game::vec(n->x, n->y, 0.f);
+                    r.label = n->base;
+                    teleport::go(r);
+                })
+        .action(i18n::tr("Mark Nearest as Done"), i18n::tr("Hides the closest marker for good: for what you have already collected."),
+                [] {
+                    Marker* n = nearestMarker(0.f);
+                    if (!n) return;
+                    n->done = true;
+                    saveDone();
+                    rescan();
+                    util::notify("Marked as done: %s", n->base.c_str());
+                })
+        .action(i18n::tr("Show Done Markers Again"), i18n::tr("Brings back every marker you marked as done."), [] {
+            for (Marker& x : g_markers) x.done = false;
+            saveDone();
+            rescan();
+            util::notify("Every marker is back");
+        })
         .link(i18n::tr("Categories"), g_catMenu,
               i18n::tr("Loot, collectible, weapon, activity and other marker groups."))
         .val([] {
