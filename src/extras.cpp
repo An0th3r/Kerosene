@@ -800,4 +800,5 @@ void off() {
     g_next = -1;
     stopRadio();
 }
+bool slowing() { return g_slowed; }
 }  // namespace extras

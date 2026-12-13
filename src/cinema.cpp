@@ -285,4 +285,5 @@ void off() {
     closeCam();
     endSlow();
 }
+bool slowing() { return g_slowed; }
 }  // namespace cinema

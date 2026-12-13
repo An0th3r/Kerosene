@@ -1240,7 +1240,13 @@ void tick(double now) {
     }
     if (!v.valid()) { g_gripMs = g_brakeMs = -1; g_flipVotes = 0; return; }
     if (g_power > 0) VEHICLE::SET_VEHICLE_CHEAT_POWER_INCREASE(v, kPower[g_power]);
-    if (g_noCrashSlow) CAM::DISABLE_CINEMATIC_SLOW_MO_THIS_UPDATE(v);  // every frame (upstream #144)
+    // No Crash Slow Motion (upstream #144, fork issue #18). The native alone didn't stop it in game (its id is only
+    // inferred in the native database), so while you drive, normal time is also set every frame. Not over the slow
+    // motion Kerosene itself asked for (World's Game Speed runs after this and keeps its own value).
+    if (g_noCrashSlow) {
+        CAM::DISABLE_CINEMATIC_SLOW_MO_THIS_UPDATE(v);
+        if (!cinema::slowing() && !extras::slowing()) MISC::SET_TIME_SCALE(1.0f);
+    }
     downforce(v);
     brakes(v);
     if (now < g_nextSlow) return;

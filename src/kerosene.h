@@ -507,6 +507,7 @@ namespace cinema {
 int buildMenu();
 void tick(double now, float dt);
 void off();
+bool slowing();  // Slow Motion Jumps is slowing the game now
 }  // namespace cinema
 // Search, recent rows, undo, panic and layouts (comfort.cpp, 0.14.3).
 namespace comfort {
@@ -682,6 +683,7 @@ namespace extras {
 int buildMenu();
 void tick(double now, float dt);  // UI fiber
 void off();                       // every effect off (Unload Kerosene)
+bool slowing();                   // Bullet Time or Photo Mode is slowing the game now
 }
 
 namespace weapons  {
