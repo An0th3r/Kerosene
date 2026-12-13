@@ -38,6 +38,7 @@ constexpr Language kLanguages[] = {
     {"zh-CN", "\xE7\xAE\x80\xE4\xBD\x93\xE4\xB8\xAD\xE6\x96\x87"},  // 简体中文
     {"fr-FR", "Fran\xC3\xA7" "ais"},                                          // Français
     {"de-DE", "Deutsch"},
+    {"pl-PL", "Polski"},
     {"es-MX", "Espa\xC3\xB1ol (Latinoam\xC3\xA9rica)"},                     // Español (Latinoamérica)
     {"pt-BR", "Portugu\xC3\xAAs (Brasil)"},                                   // Português (Brasil)
     {"ru-RU", "\xD0\xA0\xD1\x83\xD1\x81\xD1\x81\xD0\xBA\xD0\xB8\xD0\xB9"},  // Русский
