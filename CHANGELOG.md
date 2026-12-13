@@ -10,7 +10,7 @@ Versions follow MAJOR.MINOR.PATCH with a tag while in development (`-alpha`, `-b
 **No Crash Slow Motion fix.**
 
 Fixed
-- **Slow motion on crashes.** With the option on, normal time is now held while you drive.
+- **Slow motion on vehicle crashes** (#18). With the option on, normal time is now held while you drive. Hitting some walls can still slow the game.
 
 ## 0.14.10-alpha (2026-12-13)
 
