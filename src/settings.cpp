@@ -281,6 +281,7 @@ void load() {
     updates::enabled() = ini.geti("update_check", 1) != 0;
     updates::autoInstall() = ini.geti("auto_update", 1) != 0;
     preview::enabled() = ini.geti("spawn_preview", 1) != 0;
+    overlayfix::enabled() = ini.geti("overlay_fix", 0) != 0;
     ui::setSeenNewList(ini.get("new_seen"));
     for (int i = 0; i < int(ui::Hotkey::Count); ++i) {
         const ui::Hotkey h = ui::Hotkey(i);
@@ -349,6 +350,7 @@ void save() {
     ini.seti("update_check", updates::enabled());
     ini.seti("auto_update", updates::autoInstall());
     ini.seti("spawn_preview", preview::enabled());
+    ini.seti("overlay_fix", overlayfix::enabled());
     ini.set("new_seen", ui::seenNewList());
     for (int i = 0; i < int(ui::Hotkey::Count); ++i) {
         if (i != int(ui::Hotkey::ReloadPlugins))  // ViceHook keeps that key (ViceHook.ini [keys] reload_key)
@@ -467,6 +469,9 @@ int buildMenu() {
         .toggle("Spawn Preview", &preview::enabled(), "A see-through model turns in front of you while a vehicle, a ped, an object or "
                 "a weapon is highlighted in the menu. It goes when you spawn, move on or close the menu.", [] { save(); })
         .markNew("0.14.0")
+        .toggle("Overlay Fix", &overlayfix::enabled(), "For Linux, Proton or Vodka, when the screen goes black while the menu is "
+                "open. Leave it off otherwise.", [] { save(); })
+        .markNew("0.14.6")
         .action("Latest Release", "The latest release, as GitHub said at this start. Press to check "
                 "again.", [] {
             if (!updates::enabled()) return util::notify("Check for Updates is off");

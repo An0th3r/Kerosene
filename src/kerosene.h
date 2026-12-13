@@ -463,6 +463,11 @@ void off();
 namespace comfort {
 int buildMenu();
 }  // namespace comfort
+// Overlay Fix (overlayfix.cpp, 0.14.6).
+namespace overlayfix {
+bool& enabled();
+void tick(double now);
+}  // namespace overlayfix
 // Credits (credits.cpp, 0.14.4).
 namespace credits {
 int buildMenu();

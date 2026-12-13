@@ -510,6 +510,45 @@ void cashChange(bool absolute) {
     if (r == wallet::Result::Ok) noteCashChanged();
 }
 
+// Set BuckMe (0.14.6, upstream #98): higher than now is paid in through the bank's own transaction, so it can be spent;
+// lower is written down. At least $1 stays.
+void setBuck() {
+    const int64_t want = kBuckSteps[std::max(0, std::min(g_buckIdx, int(sizeof kBuckSteps / sizeof *kBuckSteps) - 1))];
+    int64_t all[4] = {};
+    if (wallet::balances(all) != wallet::Result::Ok) return util::notify("BuckMe can't be read now");
+    const int64_t have = all[1];
+    if (want > have && !wallet::creditBankSupported()) return util::notify("Not available on this game build");
+    const Ped who = game::me();
+    jobs::post("Setting BuckMe", [who, want, have] {
+        int64_t before = have, after = have;
+        const wallet::Result r = want > have ? wallet::creditBank(who, want - have, nullptr, &after)
+                                             : wallet::set(std::max<int64_t>(1, want), &before, &after, wallet::Bucket::Bank);
+        if (r != wallet::Result::Ok) return util::notify("BuckMe not changed: %s", wallet::text(r));
+        if (g_lockBuck) g_lockedBuck = std::max<int64_t>(1, want);
+        util::notify("BuckMe %s -> %s", money(have).c_str(), money(std::max<int64_t>(1, want)).c_str());
+    });
+}
+// Remove Cash / Remove BuckMe (SixEyedVixen, upstream pull request #68): the picked amount comes off, $1 stays (at $0 the
+// game deletes the cash item).
+void removeMoney(bool bank) {
+    const int64_t step = bank ? kBuckSteps[std::max(0, std::min(g_buckIdx, int(sizeof kBuckSteps / sizeof *kBuckSteps) - 1))]
+                              : kCashSteps[std::max(0, std::min(g_cashIdx, int(sizeof kCashSteps / sizeof *kCashSteps) - 1))];
+    int64_t all[4] = {};
+    if (wallet::balances(all) != wallet::Result::Ok) return util::notify("Your money can't be read now");
+    const int64_t have = all[bank ? 1 : 0];
+    if (have <= 1) return util::notify("Nothing to remove");
+    const int64_t want = std::max<int64_t>(1, have - step);
+    int64_t before = 0, after = 0;
+    const wallet::Result r = wallet::set(want, &before, &after, bank ? wallet::Bucket::Bank : wallet::Bucket::Wallet);
+    if (r != wallet::Result::Ok) return util::notify("Money not changed: %s", wallet::text(r));
+    if (bank && g_lockBuck) g_lockedBuck = want;
+    if (!bank) {
+        if (g_lockCash) g_lockedCash = want;
+        noteCashChanged();
+    }
+    util::notify(bank ? "BuckMe %s -> %s" : "Cash %s -> %s", money(have).c_str(), money(want).c_str());
+}
+
 // Lock Cash / Lock BuckMe (0.10.1, Gamen0ut, pull request #58; checked in game: cash held through purchases, BuckMe back
 // after spending). Cash: your story character's wallet is set back to the locked amount every 2 s (spending and earning are
 // both undone); an emptied wallet is paid back in (Add Cash's way) while you're your story character. BuckMe: topped back up
@@ -1105,6 +1144,8 @@ int buildMenu(int wardrobeM, int modelChangerM, int animsM) {
             .action("Set Cash", ok ? i18n::tr("Sets your story character's wallet to exactly the Cash Amount. An empty wallet ($0) has no cash item "
                                               "to set: use Add Cash first.") + " " + i18n::tr(tail) : util::fmt("Not available: %s.", i18n::tr(why).c_str()), [] { cashChange(true); });
         if (ok) ui::get(cashM).exp(); else ui::get(cashM).na();
+        ui::get(cashM).action("Remove Cash", "Takes the Cash Amount out of your wallet. $1 stays.", [] { removeMoney(false); });
+        if (ok) ui::get(cashM).exp(); else ui::get(cashM).na();
         ui::get(cashM).toggle("Lock Cash", &g_lockCash, "Keeps your story character's wallet at what it holds now: "
                               "money you spend comes back and money you pick up goes away, within a couple of "
                               "seconds. It waits while you play as someone else; Add Cash and Set Cash change the "
@@ -1131,8 +1172,11 @@ int buildMenu(int wardrobeM, int modelChangerM, int animsM) {
         });
         if (ok) ui::get(cashM).exp(); else ui::get(cashM).na();
         ui::get(cashM)
-            .action("Set BuckMe", "Not available yet: setting the BuckMe balance doesn't work reliably, so it's switched off. Use Add BuckMe.", [] {})
-            .na();
+            .action("Set BuckMe", "Sets your BuckMe balance to the BuckMe Amount. What is added goes through the bank's own payment, "
+                    "so you can spend it.", [] { setBuck(); });
+        if (ok) ui::get(cashM).exp(); else ui::get(cashM).na();
+        ui::get(cashM).action("Remove BuckMe", "Takes the BuckMe Amount out of your bank balance. $1 stays.", [] { removeMoney(true); });
+        if (ok) ui::get(cashM).exp(); else ui::get(cashM).na();
     }
     return id;
 }

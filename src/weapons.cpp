@@ -736,6 +736,25 @@ std::string inventory(const Ped& p) {
     return util::fmt("%d: ", n) + out;
 }
 
+// Give Item by Name (upstream issue #17): any inventory item, by its model-style name or its 0x hash, into the
+// character's inventory the way weapons are given.
+void giveByName() {
+    ui::textInput("Item name or 0x hash:", "", [](const std::string& s) {
+        const std::string t = util::trim(s);
+        if (t.empty()) return;
+        const uint32_t item = t.size() > 2 && t[0] == '0' && (t[1] == 'x' || t[1] == 'X')
+                                  ? uint32_t(std::strtoul(t.c_str() + 2, nullptr, 16))
+                                  : util::joaat(util::lower(t).c_str());
+        const Ped p = game::me();
+        jobs::post("Giving item", [p, item, t] {
+            std::string why;
+            if (giveOne(p, item, Fit::Keep, &why)) return util::notify("Added to your inventory: %s", t.c_str());
+            util::log("give item %08X (%s): %s", item, t.c_str(), why.empty() ? "not in the inventory afterwards" : why.c_str());
+            util::notify("The game didn't add %s", t.c_str());
+        });
+    });
+}
+
 int buildMenu() {
     int id = ui::create("Weapons", "weapons");
     buildLoadoutMenus();
@@ -750,6 +769,8 @@ int buildMenu() {
               "What you carry: 2 long guns, 2 handguns, a melee weapon and a throwable. Presets, your own loadouts, and a builder. "
               "Swaps without dropping anything.")
         .link("Give Weapons", giveM, "Every weapon in the game by category, with its real name.")
+        .action("Give Item by Name or Hash", "Puts any inventory item in your character's inventory: a unique weapon, a "
+                "collectible, a story item. You need its name or its 0x hash.", giveByName)
         .link("Ammo", ammo, "Refill, infinite ammo, no reload.")
         .link("Bullets & Gun Modes", gun, "Explosive and incendiary rounds, teleport / delete / force guns, one-hit kills.")
         .link("Aim Assist", aim, "Silent aim inside a crosshair FOV circle, with target filters and line-of-sight checks.")

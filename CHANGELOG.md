@@ -5,6 +5,20 @@ Kerosene was called Vice VI up to 0.4.2-alpha; entries before 0.5.0 use the old 
 Versions follow MAJOR.MINOR.PATCH with a tag while in development (`-alpha`, `-beta`). The version lives in
 `src/version.h`; bump it and add an entry here for every build you hand out.
 
+## 0.14.6-alpha (2026-12-13)
+
+**Money rows, police and mission options, and fixes players reported.**
+
+Added
+- **Set and Remove money.** Set BuckMe works again, with Remove Cash and Remove BuckMe (#98, #68).
+- **Police and Missions.** Criminal status, weapons anywhere, skip after failing, filthy car, in Extras (#68).
+- **Give Item by Name or Hash.** Any inventory item, in Weapons (#17).
+- **Overlay Fix.** For the black screen on Linux and Vodka, off by default, in Settings (#22, #47).
+- **Troubleshooting page.** Linux, controllers and Lossless Scaling, in docs/TROUBLESHOOTING.md.
+
+Fixed
+- **DualSense adaptive triggers.** The installer can now leave SDL3.dll out (#108).
+
 ## 0.14.5-alpha (2026-12-13)
 
 **Full Upgrade, training levels and what players asked for.**
