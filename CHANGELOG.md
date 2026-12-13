@@ -10,7 +10,7 @@ Versions follow MAJOR.MINOR.PATCH with a tag while in development (`-alpha`, `-b
 **No Crash Slow Motion fix.**
 
 Fixed
-- **Slow motion on vehicle crashes** (#18). With the option on, normal time is now held while you drive. Hitting some walls can still slow the game.
+- **Slow motion on crashes** (#18). The game has to be told on every frame, and the menu missed some. ViceHook now repeats it in between. If you still get it right after loading, turn the option off and on again.
 
 ## 0.14.10-alpha (2026-12-13)
 

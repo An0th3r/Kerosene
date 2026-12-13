@@ -183,4 +183,5 @@ Police and missions (0.14.6) - worldsmith by worldsmithh (GPL-3.0-or-later), use
   ACDevkit/Kerosene. Kerosene's code is its own. https://github.com/worldsmithh/WorldSmithTrainerVI
 
 ViceHook.dll in this build is ViceHook 0.3.4 (MIT, Ethan Aldrich) with the story workout requests of ACDevkit/vicehook#3
-(codeApe-7). The change: research/training/vicehook-workouts.patch in the source.
+(codeApe-7). The change: research/training/vicehook-workouts.patch in the source. It also keeps No Crash Slow Motion on
+between plugin ticks: research/training/vicehook-noslowmo.patch.
