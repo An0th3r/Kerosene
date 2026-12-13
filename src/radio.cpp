@@ -653,15 +653,19 @@ void skip(int dir) {
     g_sh.skip += dir;
 }
 
-void pushSettings() {
-    std::lock_guard<std::mutex> lk(g_sh.mu);
+void copySettingsLocked() {
     g_sh.volume = std::clamp(g_volume, 0, 100) / 100.0f;
     g_sh.shuffle = g_shuffle;
     g_sh.source = g_source;
 }
 
+void pushSettings() {
+    std::lock_guard<std::mutex> lk(g_sh.mu);
+    copySettingsLocked();
+}
+
 void build(ui::Menu& m) {
-    m.toggle("Radio", &g_on, "Your own music while you play: the songs in Kerosene\\music (mp3, m4a, aac, wav, flac, wma; "
+    m.toggle("Radio", &g_on, "Your own music while you play: the songs in Kerosene\\music (mp3, m4a, aac, wav, flac, wma, mp4; "
              "folders too). Any row here can go on a key: Settings > Key Bindings.", [] {
          if (g_on) g_userPaused = false;
      });
@@ -711,15 +715,22 @@ int buildMenu() {
 
 void tick(double now) {
     if (g_page < 0) return;
-    pushSettings();
-    {
-        std::vector<std::string> lines;
+    // No per-frame game queries or shared locks while disabled. Stop once on the falling edge.
+    static bool wasOn = false;
+    if (!g_on) {
+        if (!wasOn) return;
+        wasOn = false;
         {
             std::lock_guard<std::mutex> lk(g_sh.mu);
-            lines.swap(g_sh.logs);
+            g_sh.play = false;
+            g_sh.skip = 0;
         }
-        for (const auto& l : lines) util::log("%s", l.c_str());
+        if (g_quietVeh.valid()) setCarRadio(g_quietVeh, 1.0f);
+        g_quietVeh = g_lastCar = Vehicle{};
+        g_stillFrames = 0;
+        return;
     }
+    wasOn = true;
     // The pause menu: the game's clock stands.
     const int timer = MISC::GET_GAME_TIMER();
     g_stillFrames = timer == g_lastTimer ? g_stillFrames + 1 : 0;
@@ -747,24 +758,25 @@ void tick(double now) {
     } else if (!inVeh && g_lastCar.valid() && !game::exists(g_lastCar)) {
         g_lastCar = Vehicle{};
     }
-    {
-        std::lock_guard<std::mutex> lk(g_sh.mu);
-        g_sh.gain = gain;
-        g_sh.balance = balance;
-    }
-    const bool want = g_on && !g_userPaused && !paused && gameFront() && (g_where == 1 || inVeh || fromCar);
-    if (g_on) ensureThread();
+    const bool want = !g_userPaused && !paused && (g_where == 1 || inVeh || fromCar) && gameFront();
+    std::vector<std::string> lines;
     bool playing;
     unsigned seq;
     {
         std::lock_guard<std::mutex> lk(g_sh.mu);
+        lines.swap(g_sh.logs);
+        copySettingsLocked();
+        g_sh.gain = gain;
+        g_sh.balance = balance;
         g_sh.play = want;
         playing = g_sh.playing;
         seq = g_sh.seq;
     }
+    ensureThread();
+    for (const auto& l : lines) util::log("%s", l.c_str());
     // The car's own radio.
     const Vehicle car = inVeh ? v : g_lastCar;
-    const bool quiet = g_quietCar && playing && (inVeh || fromCar);
+    const bool quiet = g_quietCar && want && playing && (inVeh || fromCar);
     if (quiet && (car != g_quietVeh || now >= g_quietAgain)) {
         if (g_quietVeh.valid() && car != g_quietVeh) setCarRadio(g_quietVeh, 1.0f);
         setCarRadio(car, 0.0f);
