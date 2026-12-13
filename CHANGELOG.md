@@ -10,8 +10,8 @@ Versions follow MAJOR.MINOR.PATCH with a tag while in development (`-alpha`, `-b
 **Game-managed workouts.**
 
 Added
-- **Game Workouts.** Strength and cardio levels settled by the game, on the Player page (codeApe-7, #160). Needs a
-  ViceHook with ACDevkit/vicehook#3, which no release ships yet: until then the menu says it isn't available.
+- **Game Workouts.** Strength and cardio levels settled by the game, on the Player page (codeApe-7, #160). The zips carry
+  ViceHook 0.3.4 built with ACDevkit/vicehook#3, which it needs.
 
 ## 0.14.9-alpha (2026-12-13)
 
