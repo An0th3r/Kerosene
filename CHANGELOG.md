@@ -5,6 +5,16 @@ Kerosene was called Vice VI up to 0.4.2-alpha; entries before 0.5.0 use the old 
 Versions follow MAJOR.MINOR.PATCH with a tag while in development (`-alpha`, `-beta`). The version lives in
 `src/version.h`; bump it and add an entry here for every build you hand out.
 
+## 0.14.12-alpha (2026-12-13)
+
+**Radio, and a better Turkish translation.**
+
+Added
+- **Radio** (main menu, upstream PR #166 by akarakalp): your own music from `Kerosene\music`, or Spotify / your browser, in vehicles or everywhere. Off by default.
+
+Changed
+- **Turkish** wording reviewed (upstream PR #164 by akarakalp).
+
 ## 0.14.11-alpha (2026-12-13)
 
 **No Crash Slow Motion, partial fix.**
