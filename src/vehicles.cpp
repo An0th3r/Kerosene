@@ -1240,7 +1240,13 @@ void tick(double now) {
     }
     if (!v.valid()) { g_gripMs = g_brakeMs = -1; g_flipVotes = 0; return; }
     if (g_power > 0) VEHICLE::SET_VEHICLE_CHEAT_POWER_INCREASE(v, kPower[g_power]);
-    if (g_noCrashSlow) CAM::DISABLE_CINEMATIC_SLOW_MO_THIS_UPDATE(v);  // every frame (upstream #144)
+    if (g_noCrashSlow) {  // every frame (upstream #144)
+        CAM::DISABLE_CINEMATIC_SLOW_MO_THIS_UPDATE(v);
+        // This tick misses some frames, and the native lasts one: our ViceHook repeats it on every frame (issue #18).
+        using Keep = void (*)(uint64_t, uint64_t, DWORD);
+        static const auto keep = reinterpret_cast<Keep>(GetProcAddress(GetModuleHandleW(L"ViceHook.dll"), "keepNoCrashSlowMo"));
+        if (keep) keep(v.a, v.b, 1000);
+    }
     downforce(v);
     brakes(v);
     if (now < g_nextSlow) return;

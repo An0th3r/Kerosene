@@ -5,6 +5,13 @@ Kerosene was called Vice VI up to 0.4.2-alpha; entries before 0.5.0 use the old 
 Versions follow MAJOR.MINOR.PATCH with a tag while in development (`-alpha`, `-beta`). The version lives in
 `src/version.h`; bump it and add an entry here for every build you hand out.
 
+## 0.14.11-alpha (2026-12-13)
+
+**No Crash Slow Motion fix.**
+
+Fixed
+- **Slow motion on crashes** (#18). The game has to be told on every frame, and the menu missed some. ViceHook now repeats it in between. If you still get it right after loading, turn the option off and on again.
+
 ## 0.14.10-alpha (2026-12-13)
 
 **Game-managed workouts.**
