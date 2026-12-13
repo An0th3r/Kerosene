@@ -17,6 +17,10 @@
 
 - **Lossless Scaling shows the menu twice.** In Lossless Scaling, set Capture API to WGC (found by SgtBlade).
 
+## Framerate
+
+- **Big drops with the speedometer on:** turn it off in Vehicle Options > Speedometer.
+
 ## Loading
 
 - **darner 2026.12.08.01 and newer:** `darner-settings.txt` needs `DARNER_MODS=1`.

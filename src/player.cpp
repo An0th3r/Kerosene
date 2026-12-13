@@ -769,6 +769,24 @@ bool jumpTakenOver(const Ped& p) {
 }
 
 // A jump leaving the ground: the way you're heading, and the protection on.
+// Explosive Landing (#126, ring of blasts from upstream PR #138, Gamen0ut): bigger with the Jump Height setting. You're
+// still under the jump's protection at touchdown, so only what's around you takes it.
+void landingBlast(const Vector3& at, float height) {
+    const float h = std::max(2.f, std::min(50.f, height));
+    auto ground = [](float x, float y, float z) {
+        float gz = 0.f;
+        return game::vec(x, y, game::groundZ(game::vec(x, y, z), &gz) && gz > z - 3.f ? gz : z - 1.f);
+    };
+    const float scale = 0.5f + h / 10.f, shake = std::min(3.f, 0.5f + h / 20.f);
+    FIRE::ADD_EXPLOSION(ground(at.x, at.y, at.z), 0, scale, TRUE, FALSE, shake);
+    const int ring = h >= 8.f ? std::min(8, 3 + int(h / 10.f)) : 0;
+    const float r = 1.5f + h * 0.12f;
+    for (int i = 0; i < ring; ++i) {
+        const float a = 6.2831853f * float(i) / float(ring);
+        FIRE::ADD_EXPLOSION(ground(at.x + r * std::cos(a), at.y + r * std::sin(a), at.z), 0, scale * 0.6f, FALSE, FALSE, 0.f);
+    }
+}
+
 void jumpStart(Jump& j, const Ped& p) {
     j.active = true;
     j.lifted = false;
@@ -868,7 +886,7 @@ void superJump(const Ped& p, float height, float dt) {
     if (air) return;  // a bounce after the touchdown: still protected, nothing pushed
     // Explosive Landing (#126): once, at the touchdown, while the jump's protection is still on. Higher jumps, bigger blast.
     if (!j.touched && S.landingBlast && j.topZ - at.z >= 3.5f)
-        FIRE::ADD_EXPLOSION(game::vec(at.x, at.y, at.z - 1.f), 2, std::max(0.5f, std::min(5.f, S.jumpHeight / 10.f)), TRUE, FALSE, 1.0f);
+        landingBlast(at, S.jumpHeight);
     j.touched = true;
     // Jumping again within the landing's second: a new super jump (#67 kept the old one, so it was a plain jump). Only
     // once the game has stopped calling it a jump on the ground, so one long jump can't take off twice.
@@ -1040,8 +1058,7 @@ int buildMenu(int wardrobeM, int modelChangerM, int animsM) {
         .toggle("Jump Forward (45\xC2\xB0)", &S.jumpForward, "Super jumps leave at 45 degrees, the way you're running (or facing): "
                 "as fast forward as up. You land about four times the jump height away (15 m: about 60 m).")
         .markNew("0.11.0")
-        .toggle("Explosive Landing", &S.landingBlast, "A super jump ends in an explosion where you land; the higher the jump height, "
-                "the bigger it is. You aren't hurt by it. Needs Super Jump.")
+        .toggle("Explosive Landing", &S.landingBlast, "A super jump ends in an explosion where you land, with a ring of blasts from 8 m of jump height. You aren't hurt by it. Needs Super Jump.")
         .markNew("0.12.0")
         .noSave()  // never armed by itself at a game start (Remember Options)
         .toggle("Freeze Player", &S.freeze, "Locks your character in place.", changed(&State::freeze))

@@ -48,7 +48,7 @@ bool g_spawnJob = false;
 // ---- options state ----
 bool g_god = false, g_autoRepair = false;
 // 0.11.1: more of Protection & Repair. Each one is applied on the half-second pass only while it's on, and undone when it goes off.
-bool g_autoFlip = false, g_keepClean = false, g_engineOn = false, g_stayOn = false, g_hideVeh = false, g_freezeVeh = false;
+bool g_autoFlip = false, g_keepClean = false, g_engineOn = false, g_stayOn = false, g_noCrashSlow = false, g_hideVeh = false, g_freezeVeh = false;
 int g_flipVotes = 0;   // consecutive checks the vehicle was found upside down (Auto Flip waits for two, so a roll in a jump isn't undone)
 Vehicle g_hidden;      // the vehicle Invisible Vehicle hid, so it's shown again when you leave it or switch the option off
 int g_power = 0;       // index into kPower
@@ -1041,6 +1041,8 @@ int buildOptions() {
             if (!g_stayOn && p.valid()) PED::SET_PED_CAN_BE_KNOCKED_OFF_VEHICLE(p, 0);
         })
         .markNew("0.11.1")
+        .toggle("No Crash Slow Motion", &g_noCrashSlow, "Big crashes at speed don't switch to slow motion.")
+        .markNew("0.14.7")
         .toggle("Freeze Vehicle", &g_freezeVeh, "Locks the vehicle you're in where it is (you can still look around and get out).", [] {
             const Vehicle v = game::vehicle();
             if (!g_freezeVeh && v.valid()) ENTITY::FREEZE_ENTITY_POSITION(v, FALSE);
@@ -1126,6 +1128,7 @@ void tick(double now) {
     }
     if (!v.valid()) { g_gripMs = -1; g_flipVotes = 0; return; }
     if (g_power > 0) VEHICLE::SET_VEHICLE_CHEAT_POWER_INCREASE(v, kPower[g_power]);
+    if (g_noCrashSlow) CAM::DISABLE_CINEMATIC_SLOW_MO_THIS_UPDATE(v);  // every frame (upstream #144)
     downforce(v);
     if (now < g_nextSlow) return;
     g_nextSlow = now + 0.5;
