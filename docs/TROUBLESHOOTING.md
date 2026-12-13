@@ -19,6 +19,8 @@
 
 ## Framerate
 
+- **The framerate drops while the menu is open:** turn Snow off in Settings. The menu then only redraws when you move
+  through it.
 - **Big drops with the speedometer on:** turn it off in Vehicle Options > Speedometer.
 
 ## Loading
