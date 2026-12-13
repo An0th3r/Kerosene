@@ -290,6 +290,7 @@ void markAllNewSeen();
 int unseenNewCount();     // rows and pages of this version not seen yet (pages built so far)
 void rebuildMenu(int id); // run a dynamic page's rebuild() now, so its rows exist (remember.cpp restores into them)
 int currentMenu();
+int currentRow();         // the row the cursor is on in the current page (-1: no page); the Wardrobe preview
 void textInput(const std::string& prompt, const std::string& initial, std::function<void(const std::string&)> done);
 bool textInputActive();
 

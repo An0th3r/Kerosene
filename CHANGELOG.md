@@ -10,6 +10,7 @@ Versions follow MAJOR.MINOR.PATCH with a tag while in development (`-alpha`, `-b
 **Up to date with Kerosene 0.11.1-alpha.**
 
 Added
+- **Wardrobe previews.** Rest on a piece and Jason or Lucia shows it; Keep In Save tries to keep it. Both off by default (D-E-N-U, #159).
 - **Everything in 0.11.1.** Mod Shop, Wheels and Tires, Saved Vehicles, Brake Power and every vehicle version (see below).
 
 ## 0.14.8-alpha (2026-12-13)
