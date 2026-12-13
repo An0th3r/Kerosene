@@ -8,6 +8,7 @@ tests/sim/run/
 tests/sim/run_remember/
 tests/sim/run_heat/
 tests/sim/run_health/
+tests/sim/run_training/
 tests/sim/run_jump/
 tests/sim/run_drive/
 tests/sim/run_grip/

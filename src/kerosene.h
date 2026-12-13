@@ -160,6 +160,13 @@ std::string current(int who);   // 0 Jason, 1 Lucia: "Professional (0)", "" when
 void tick(double now);
 int buildMenu();
 }  // namespace criminal
+namespace workouts {
+void tick(double now);
+int buildMenu();
+#if !(defined(_WIN32) && defined(_MSC_VER))
+void setTestMemory(void* begin, size_t length);
+#endif
+}  // namespace workouts
 // Relationship (relationship.cpp, 0.10.1, Gamen0ut #57): Jason and Lucia's relationship, 0 to 100, with a lock. UI fiber.
 namespace relation {
 bool supported();       // can be set (game build 1.0.2.1, MSVC build)
@@ -827,6 +834,7 @@ std::string list(const std::vector<uint32_t>& categories);
 // fit and bounce. From the Modmee Character Editor by Modmee (with its author's permission), built on the research of
 // KLVS and Z-ROX; the body controls' names from SixNG by holdmysocks. Build 1.0.2.1 only, every call guarded.
 namespace bodyshape {
+bool* trainingMuscle(uint32_t character);  // current session only, keeps the saved sliders intact
 int buildMenu();                       // the Body Shape page (linked from the Wardrobe)
 void editPlayer();
 void editNpc(const Ped& p);

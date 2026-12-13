@@ -5,6 +5,14 @@ Kerosene was called Vice VI up to 0.4.2-alpha; entries before 0.5.0 use the old 
 Versions follow MAJOR.MINOR.PATCH with a tag while in development (`-alpha`, `-beta`). The version lives in
 `src/version.h`; bump it and add an entry here for every build you hand out.
 
+## 0.14.10-alpha (2026-12-13)
+
+**Game-managed workouts.**
+
+Added
+- **Game Workouts.** Strength and cardio levels settled by the game, on the Player page (codeApe-7, #160). Needs a
+  ViceHook with ACDevkit/vicehook#3, which no release ships yet: until then the menu says it isn't available.
+
 ## 0.14.9-alpha (2026-12-13)
 
 **Up to date with Kerosene 0.11.1-alpha.**
