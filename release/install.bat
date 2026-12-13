@@ -1040,7 +1040,6 @@ rem /nosdl, or an empty file no-sdl3.txt in that folder (it lasts across updates
 rem adaptive triggers only work when the layer reads the pad without it.
 if defined NOSDL exit /b 0
 if exist "%~1\no-sdl3.txt" exit /b 0
-if exist "%~1\SDL3.dll" goto sdl3_have
 if /i "%~f1"=="%SRC%\sdl3" exit /b 0
 if exist "%~1\SDL3.keep" exit /b 0
 set "OWNPS="
