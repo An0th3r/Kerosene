@@ -287,7 +287,7 @@ void plan(const std::vector<uint32_t>& weapons, std::vector<uint32_t> want[kKind
         if (k == kOther) continue;
         if (std::find(want[k].begin(), want[k].end(), h) != want[k].end()) continue;
         if (int(want[k].size()) >= kKindCap[k]) {
-            if (extra) *extra += (extra->empty() ? "" : ", ") + nameOf(h);
+            if (extra) *extra += (extra->empty() ? "" : ", ") + shownName(h);
             continue;
         }
         want[k].push_back(h);
@@ -391,12 +391,12 @@ void apply(Loadout lo, bool keepRest) {
             for (uint32_t h : fin) {
                 if (onBody(p, h)) continue;
                 ++changed;
-                if (!carryOne(p, h)) failed.push_back(nameOf(h));
+                if (!carryOne(p, h)) failed.push_back(shownName(h));
             }
             for (uint32_t h : fin) fillAmmo(p, h);
         }
         for (uint32_t h : want[kThrow]) {  // throwables: added where there's room, else replacing (removed, not dropped)
-            if (!onBody(p, h)) { ++changed; if (!carryOne(p, h)) failed.push_back(nameOf(h)); }
+            if (!onBody(p, h)) { ++changed; if (!carryOne(p, h)) failed.push_back(shownName(h)); }
             fillAmmo(p, h);
         }
         uint32_t hand = !want[kLong].empty() ? want[kLong][0] : !want[kHand].empty() ? want[kHand][0] : 0;
@@ -438,7 +438,7 @@ const struct { const char* name; uint32_t w[6]; } kPresets[] = {
                0x40C2BFB8u /*Wortham WCR1*/, 0x027DF103u /*Sledgehammer*/, 0x25EAE03Cu /*Sticky Bomb*/}},
 };
 Loadout preset(size_t i) {
-    Loadout lo{kPresets[i].name, {}};
+    Loadout lo{i18n::tr(kPresets[i].name), {}};
     for (uint32_t h : kPresets[i].w) lo.weapons.push_back(h);
     return lo;
 }
@@ -508,7 +508,7 @@ void setSlots(const std::vector<uint32_t>& weapons) {
     }
 }
 Loadout builderLoadout() {
-    Loadout lo{"your loadout", {}};
+    Loadout lo{i18n::tr("your loadout"), {}};
     for (int s = 0; s < 6; ++s)
         if (uint32_t h = slotHash(s)) lo.weapons.push_back(h);
     return lo;
@@ -781,7 +781,7 @@ int buildMenu() {
             uint32_t w = currentWeapon(game::me());
             validate();
             const Weapon* k = find(w);
-            return k ? k->name : (w == kUnarmed ? std::string("Unarmed") : util::fmt("0x%08X", w));
+            return k ? shownName(w) : (w == kUnarmed ? i18n::tr("Unarmed") : util::fmt("0x%08X", w));
         });
 
     ui::get(giveM).rebuild = [](ui::Menu& m) {

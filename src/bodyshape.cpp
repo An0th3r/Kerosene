@@ -1684,7 +1684,7 @@ void applyPose(uintptr_t ped, const Shape& sh, float own, double now, bool chang
             }
             g_poseWhy = why;
             util::log("bodyshape: face, fit, bounce and standing can't run: %s", why.c_str());
-            util::toast("Body Shape: face, fit and bounce aren't available: %s", why.c_str());
+            util::toast("Body Shape: face, fit and bounce aren't available: %s", i18n::tr(why).c_str());
             return;
         }
         attach(H_POSE, &poseCallback);
@@ -1934,7 +1934,7 @@ bool header(ui::Menu& m) {
         if (g_target.valid()) return true;
         why = "Select a living human NPC or return to your story character.";
     }
-    m.info("Not Available", why, [why] { return why; });
+    m.info("Not Available", why, [why] { return i18n::tr(why); });
     return false;
 }
 
