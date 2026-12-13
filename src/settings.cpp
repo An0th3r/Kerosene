@@ -689,6 +689,7 @@ int buildMenu() {
               "(github.com/gtxyy), issue #77.")
         .info("Heat", "Clear Heat and the profiling icons, from the police records in memory: Gamen0ut, pull request #62, with the "
               "heat tiers worldsmith by worldsmithh lists.")
+        .info("Game Workouts", "codeApe-7, pull request #160. Character state research by Syarx (#100) and worldsmith by worldsmithh.")
         .info("Auto Drive and Hotkeys", "Auto Drive, the Teleport to Waypoint and Undo Last Teleport hotkeys, and letters and digits as "
               "hotkeys: akarakalp (github.com/akarakalp), pull requests #94 and #92; the waypoint key asked for by gtxyy, issue #78.")
         .info("Super Jump", "Up to 50 m, keeping your run, landing on your feet: Gamen0ut, pull request #67, tuned from the game's "

@@ -240,6 +240,7 @@ const char* const kBounceBone[2][2] = {{"sec_l_full_breast", "sec_r_full_breast"
 enum Who { JASON = 0, LUCIA = 1 };
 constexpr uint32_t kJasonHash = 0x072B3FF4u, kLuciaHash = 0xD058819Fu;
 struct Shape {
+    bool trainingMuscle = false;  // let the game's refreshed muscle controls through until a slider moves
     float body[NC] = {};       // percent: + the "more" input, - the "less" input
     float size = 100.f;        // percent of the character's own size (never below 100)
     float face[NF] = {};       // percent of the control's range, -100 .. 100
@@ -1535,7 +1536,7 @@ void wanted(const Shape& sh, const Baseline& base, const std::vector<std::pair<u
     auto baseOf = [&](uint32_t id) { return base.base.at(id); };
     for (int i = 0; i < NC; ++i) {
         const Control& c = kControls[i];
-        if (!has(c.more) || sh.body[i] == 0) continue;
+        if ((sh.trainingMuscle && c.kind == 2) || !has(c.more) || sh.body[i] == 0) continue;
         const float s = sh.body[i] / 100.f;
         const bool pair = c.less && has(c.less);
         out[c.more] = std::min(kCtlMax, std::max(kCtlMin, baseOf(c.more) + (pair ? std::max(s, 0.f) : s)));
@@ -1767,6 +1768,12 @@ void releaseTarget(const Target& next = {}) {
 // ============================================================================================
 //  Public
 // ============================================================================================
+bool* trainingMuscle(uint32_t character) {
+    if (character == kJasonHash) return &g_s[JASON].trainingMuscle;
+    if (character == kLuciaHash) return &g_s[LUCIA].trainingMuscle;
+    return nullptr;
+}
+
 bool supported(std::string* why) {
 #if defined(_WIN32) && defined(_MSC_VER)
     const bool ok = check();
@@ -2006,6 +2013,7 @@ float rnd(float lo, float hi) { return lo + (hi - lo) * float(rand() % 10001) / 
 float snap(float v, float step) { return std::round(v / step) * step; }
 
 void randomBody(Shape& s) {
+    s.trainingMuscle = false;
     const float fat = rnd(-45.f, 70.f), mus = rnd(-10.f, 60.f);
     for (int i = 0; i < NC; ++i) {
         const Control& c = kControls[i];
@@ -2090,7 +2098,11 @@ void groupPage(ui::Menu& m, int g) {
                          : c.kind == 2 ? "Muscle here: right is more. Body Muscle moves it with the rest."
                          : pair ? "Right is more, left is less than the character's own."
                                 : "Right is more than the character's own.";
-        m.real(c.label, &s.body[i], pair ? -100.f : -50.f, 150.f, 5.f, "%+.0f%%", desc, [] { g_bodyDirty = true; touch(); }).exp();
+        m.real(c.label, &s.body[i], pair ? -100.f : -50.f, 150.f, 5.f, "%+.0f%%", desc, [i] {
+            if (kControls[i].kind == 2) cur().trainingMuscle = false;
+            g_bodyDirty = true;
+            touch();
+        }).exp();
     }
     if (!any) m.info("No Supported Sliders", "This NPC has no available body controls on this page.");
     m.action("Reset This Page", "Every slider on this page back to the character's own.", [g] {
@@ -2222,7 +2234,7 @@ int buildMenu() {
             m.info("Body Fat", "This NPC has no available body fat controls.").na();
         if (hasKind(2))
             m.real("Body Muscle", &g_macro[1], -40.f, 120.f, 5.f, "%+.0f%%", "Muscle on every supported body part at once.",
-                   [] { setAll(cur(), 2, g_macro[1]); g_bodyDirty = true; touch(); }).exp();
+                   [] { cur().trainingMuscle = false; setAll(cur(), 2, g_macro[1]); g_bodyDirty = true; touch(); }).exp();
         else
             m.info("Body Muscle", "This NPC has no available body muscle controls.").na();
         const float original = originalSizeForMenu();
