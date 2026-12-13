@@ -88,6 +88,7 @@ void buildMenus() {
     const int playerM = player::buildMenu(wardrobeM, modelChangerM, animsM);
     const int weaponsM = weapons::buildMenu();
     const int vehicleM = vehicles::buildOptions();
+    const int radioM = radio::buildMenu();
     const int locs = locations::buildMenu();
     const int teleportM = bookmarks::buildMenu();
     const int vspawner = vehicles::buildSpawner();
@@ -134,6 +135,8 @@ void buildMenus() {
             .link("Weapons", weaponsM, "Every weapon by name, loadouts, infinite ammo, explosive rounds and gun modes.")
             .link("Vehicle", vehicleM, "Repair and flip, Auto Drive, Vehicle Modifications (paint, presets, a police siren, nitrous), performance, "
                   "Grip, Vehicle Jump, fuel and keys, the speedometer.")
+            .link("Radio", radioM, "Your own music while you play: the songs in Kerosene\\music, in vehicles or everywhere, "
+                  "the car radio kept quiet.")
             .link("Teleport", teleportM, "The waypoint, Undo Last Teleport, 1,400+ named places, your saved locations, coordinates.")
             .link("Spawner", spawnerM, "Vehicles, peds and bodyguards.")
             .link("Extras", extrasM, "Chaos, fun, scenes, races, profiles, radio and ways into buildings.")
@@ -261,6 +264,7 @@ void uiMain() {
             PERF("weapons::tick", weapons::tick(now));
             PERF("aimbot::tick", aimbot::tick(now));
             PERF("vehicles::tick", vehicles::tick(now));
+            PERF("radio::tick", radio::tick(now));
             PERF("wardrobe::tick", wardrobe::tick(now));
             PERF("teleport::tick", teleport::tick(now));
             PERF("speedometer::tick", speedometer::tick(now));
