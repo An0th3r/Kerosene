@@ -10,7 +10,7 @@ Versions follow MAJOR.MINOR.PATCH with a tag while in development (`-alpha`, `-b
 **Radio, and a better Turkish translation.**
 
 Added
-- **Radio** (main menu, upstream PR #166 by akarakalp): your own music from `Kerosene\music`, or Spotify / your browser, in vehicles or everywhere. Off by default.
+- **Radio** (main menu, upstream PR #166 by akarakalp): your own music from `Kerosene\music`, or Spotify, Apple Music or your browser, in vehicles or everywhere. Off by default.
 
 Changed
 - **Turkish** wording reviewed (upstream PR #164 by akarakalp).

@@ -1,7 +1,7 @@
 // Kerosene - Radio (main menu): your own music while you play. The songs in Kerosene\music (mp3, m4a, aac, wav, flac,
 // wma, mp4, in folders too) play through Windows' Media Foundation, in vehicles or everywhere, with the car's own radio kept
 // quiet meanwhile. Play / pause, songs, volume and shuffle from the menu; Key Bindings can put any of them on a key.
-// Source Spotify / Browser: instead of the folder, what plays in Spotify or a browser, through Windows' media session
+// Source Spotify / Apple Music / Web: instead of the folder, what plays in Spotify, Apple Music or a browser, through Windows' media session
 // (MediaApp below).
 //
 // How it works:
@@ -377,6 +377,7 @@ struct MediaApp {
             std::string app = narrow(id);
             const size_t dot = app.rfind(".exe");
             if (dot != std::string::npos && dot + 4 == app.size()) app.resize(dot);
+            if (app.find("AppleMusic") != std::string::npos) app = "Apple Music";  // the Store app's id is a long one
             std::lock_guard<std::mutex> lk(g_sh.mu);
             g_sh.app = app;
             g_sh.playing = want && playing;
@@ -639,7 +640,7 @@ std::string mmss(double s) {
 std::string stateText() {
     std::lock_guard<std::mutex> lk(g_sh.mu);
     if (!g_on) return i18n::tr("Off");
-    if (g_source == 1 && g_sh.app.empty()) return i18n::tr("Open Spotify or YouTube first");
+    if (g_source == 1 && g_sh.app.empty()) return i18n::tr("Open Spotify, Apple Music or YouTube first");
     if (g_source == 0 && !g_sh.songs) return i18n::tr("No songs");
     if (g_userPaused) return i18n::tr("Paused");
     if (!g_sh.playing) return i18n::tr(g_where == 0 ? "Waiting for a vehicle" : "Waiting");
@@ -669,10 +670,8 @@ void build(ui::Menu& m) {
              "folders too). Any row here can go on a key: Settings > Key Bindings.", [] {
          if (g_on) g_userPaused = false;
      });
-    m.list("Source", &g_source, {i18n::tr("Music Folder"), i18n::tr("Spotify / Browser")},
-           "Music Folder: the songs in Kerosene\\music. Spotify / Browser: what plays in Spotify or a browser (YouTube, "
-           "YouTube Music...), started and paused with the car, skipped from here, its volume in Windows' mixer; open it "
-           "and start a playlist first.", [] { pushSettings(); });
+    m.list("Source", &g_source, {i18n::tr("Music Folder"), i18n::tr("Spotify / Apple Music / Web")},
+           "Music Folder: the songs in Kerosene\\music. Spotify / Apple Music / Web: what plays in Spotify, the Apple Music app or a browser (YouTube, YouTube Music...), started and paused with the car, skipped from here, its volume in Windows' mixer; open it and start a playlist first.", [] { pushSettings(); });
     m.info("Status", "Plays in vehicles (or everywhere, see Play); out of the car and in the pause menu it waits and goes "
            "on from there.", [] { return stateText(); });
     m.info("Now Playing", "From the song's tags, else its file name.", [] { return songText(); });
