@@ -254,6 +254,67 @@ void tickPunch() {
     for (const Vehicle& v : game::nearbyVehicles(7.f, 4)) punch(v);
 }
 
+// ---- police and missions --------------------------------------------------------------------------------------------
+// From SixEyedVixen's pull request #68 to ACDevkit/Kerosene. The native ids, their arguments and the order of the calls
+// are worldsmith's findings (release/THIRD-PARTY.txt).
+constexpr uint64_t kLaw = 0x11CA4541;  // the law faction
+constexpr uint32_t kTiers[7] = {0, 0xDCE6E966u, 0xB846A9F9u, 0x79899614u, 0x622EEB4Eu, 0x5D81EFFBu, 0x9326A70Cu};
+int g_tier = 0;
+bool g_tierLock = false, g_anywhere = false, g_autoSkip = false, g_faded = false;
+double g_nextPolice = 0, g_failAt = 0;
+
+template <typename... A> uint64_t ask(uint64_t id, A... a) { return vh::invoke<uint64_t>(id, a...); }
+template <typename... A> void tell(uint64_t id, A... a) { vh::invoke<void>(id, a...); }
+
+int tierOf(const Ped& p) {
+    const uint32_t h = uint32_t(ask(0x1DF6322485C715F2ull, p, kLaw, p, uint64_t(1)));
+    for (int i = 0; i < 7; ++i)
+        if (kTiers[i] == h) return i;
+    return 0;
+}
+
+void setTier(const Ped& p, int n) {
+    tell(0xD2E370F78B14A944ull, p, kLaw, uint64_t(0), uint64_t(0));  // clear the standing
+    if (n > 0)
+        tell(0xBB220F6518A9D70Eull, p, kLaw, p, uint64_t(kTiers[n % 7]), uint64_t(1), uint64_t(1), -1.0f, uint64_t(0));
+}
+
+// Down or arrested arms it for 30 s; once the screen has faded out, the fail screen's skip button is pressed in pulses.
+void tickFail(const Ped& p) {
+    const bool down = (ask(0x7736AFC7CCE82124ull, p, uint64_t(1)) & 0xFF) || (ask(0x9C3A7C8B37E7C516ull, p, uint64_t(1)) & 0xFF);
+    if (g_failAt != 0 && g_now - g_failAt > 30.0) { g_failAt = 0; g_faded = false; }
+    if (g_failAt == 0) {
+        if (down) g_failAt = g_now;
+        return;
+    }
+    const bool dark = (ask(0x20D007B80AB8D37Full) & 0xFF) != 0;
+    if (dark) g_faded = true;
+    if (!g_faded) return;
+    if (!dark) { g_failAt = 0; g_faded = false; return; }
+    const int t = int((g_now - g_failAt) * 1000.0) % 1000;
+    if (t % 500 < 200) tell(0x045C4FA1175DA798ull, uint64_t(t < 500 ? 0 : 2), uint64_t(0xFBD7B3E6u), 1.0f);
+}
+
+void tickPolice() {
+    const Ped p = game::me();
+    if (g_anywhere) {
+        if (ask(0x1DCC2C16FEAFF6BFull, p, uint64_t(0)) & 0xFF) tell(0xF3EC1BE581569450ull, p, uint64_t(0));
+        tell(0x2A060376D68F6D60ull, uint64_t(uint32_t(game::player())), uint64_t(0));  // the player may fire
+    }
+    if (g_autoSkip) tickFail(p);
+    if (!g_tierLock || g_now < g_nextPolice) return;
+    g_nextPolice = g_now + 0.5;
+    if (tierOf(p) != g_tier) setTier(p, g_tier);
+}
+
+void filthyCar() {
+    const Vehicle v = game::vehicle();
+    if (!game::exists(v)) return util::notify("Get in a vehicle first");
+    for (uint64_t id : {0x116EA2F58A73CB9Full, 0x9B34CD75B2EA1B68ull, 0x5575CDEB38C8B5A0ull, 0x9042E078A5544F60ull})
+        tell(id, v, 1.0f);  // dirt, mud, interior, wet
+    util::notify("As filthy as it gets");
+}
+
 // ---- driving fun ------------------------------------------------------------------------------------------------------
 Vector3 g_lastPos{};
 bool g_havePos = false;
@@ -562,6 +623,25 @@ int buildMenu() {
     const int scenes = ui::create("Scenes");
     const int races = ui::create("Races");
     const int radio = ui::create("My Radio");
+    const int police = ui::create("Police and Missions");
+
+    ui::get(police)
+        .list("Criminal Status", &g_tier, {"None", "1 star", "2 stars", "3 stars", "4 stars", "5 stars", "6 stars"},
+              "The tier the law knows you by. Changing it sets it at once.", [] { setTier(game::me(), g_tier); })
+        .exp()
+        .noSave()
+        .toggle("Lock Criminal Status", &g_tierLock, "Keeps the criminal status above, whatever you do.")
+        .exp()
+        .noSave()
+        .toggle("Weapons Anywhere", &g_anywhere, "Lets you pick and fire weapons where the game normally blocks them.")
+        .exp()
+        .noSave()
+        .toggle("Auto-Skip When You Fail", &g_autoSkip, "When you're wasted or busted on a mission, presses the fail screen's "
+                "skip option for you.")
+        .exp()
+        .noSave()
+        .action("Make It Filthy", "Covers the vehicle you're in with dirt and mud.", filthyCar)
+        .exp();
 
     ui::get(doors)
         .toggle("Ghost Doors", &g_ghostDoors, "On foot, the object right in front of you lets you through (a locked door, a gate), "
@@ -677,6 +757,7 @@ int buildMenu() {
         .link("Scenes", scenes, "Save and reload what you placed with the Spooner.")
         .link("Races", races, "Place checkpoints, then time yourself.")
         .link("My Radio", radio, "Your own music files.")
+        .link("Police and Missions", police, "Criminal status, weapons anywhere, skip after failing.")
         .integer("Profile", &g_profile, 1, 3, 1, "%d", "Three sets of on/off switches.")
         .action("Save Profile", "Remembers every switch that is on now.", saveProfile)
         .action("Load Profile", "Turns that profile's switches on. Others stay as they are.", loadProfile)
@@ -693,6 +774,7 @@ void tick(double now, float dt) {
     tickChaos();
     tickPulls();
     tickPunch();
+    tickPolice();
     tickDriving(dt);
     tickGravityGun();
     tickTime();
@@ -704,6 +786,8 @@ void off() {
     g_ghostDoors = g_meteors = g_blackHole = g_launcher = g_carRain = g_animalRain = false;
     g_hornBoost = g_drift = g_forceField = g_bulletTime = g_fireworks = g_gravityGun = false;
     g_superPunch = g_tornado = false;
+    g_tierLock = g_anywhere = g_autoSkip = false;
+    g_failAt = 0;
     *vcustom::rainbow() = false;
     if (g_photo) {
         g_photo = false;

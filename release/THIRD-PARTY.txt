@@ -168,3 +168,7 @@ Character widths - Selawik by Microsoft (SIL Open Font License 1.1)
   The menu measures text with each character's advance width (src/ui.cpp kAdvance, 0.11.0), taken from Selawik, the
   open font Microsoft made to Segoe UI's metrics (Regular and Bold, interpolated for Semibold). Only those numbers are
   used; no font file is shipped. https://github.com/microsoft/Selawik
+
+Police and missions (0.14.6) - worldsmith by worldsmithh (GPL-3.0-or-later), used as research: the native ids, their
+  arguments and the order of the calls behind Extras > Police and Missions, from SixEyedVixen's pull request #68 to
+  ACDevkit/Kerosene. Kerosene's code is its own. https://github.com/worldsmithh/WorldSmithTrainerVI

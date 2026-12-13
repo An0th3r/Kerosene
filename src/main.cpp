@@ -178,6 +178,7 @@ void uiMain() {
             remember::tick(now);
             updates::tick(now);
             preview::tick(now);
+            overlayfix::tick(now);
             extras::tick(now, dt);
             activities::tick(now);
             cinema::tick(now, dt);

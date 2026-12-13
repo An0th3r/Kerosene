@@ -69,6 +69,7 @@ set /a NDONE=0, NMOVED=0, NC=0
 :args
 if "%~1"=="" goto args_done
 if /i "%~1"=="/y" set "YES=1" & shift & goto args
+if /i "%~1"=="/nosdl" set "NOSDL=1" & shift & goto args
 if /i "%~1"=="-y" set "YES=1" & shift & goto args
 if /i "%~1"=="/nopause" set "NOPAUSE=1" & shift & goto args
 if /i "%~1"=="-nopause" set "NOPAUSE=1" & shift & goto args
@@ -1021,6 +1022,10 @@ rem ship their own). The zip's copy (sdl3\SDL3.dll, SDL 3.4.22) goes in only whe
 rem own, whatever its version, stays. Nothing is replaced, so nothing goes to the backup.
 :sdl3_into
 if not exist "%SRC%\sdl3\SDL3.dll" exit /b 0
+rem /nosdl, or an empty file no-sdl3.txt in that folder (it lasts across updates): SDL3.dll is left out. Some DualSense
+rem adaptive triggers only work when the layer reads the pad without it.
+if defined NOSDL exit /b 0
+if exist "%~1\no-sdl3.txt" exit /b 0
 if exist "%~1\SDL3.dll" goto sdl3_have
 if /i "%~f1"=="%SRC%\sdl3" exit /b 0
 copy /y "%SRC%\sdl3\SDL3.dll" "%~1\SDL3.dll" >nul 2>&1 || goto sdl3_failed
