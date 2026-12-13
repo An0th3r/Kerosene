@@ -17,9 +17,7 @@
 //             (vehicle, 0..1), _OVERRIDE_NITROUS_CAPACITY 0x20040CD6E8318D64 (vehicle, capacity). A car without nitrous
 //             gets the part while it's on (and loses it again when you turn it off or get out); if the part doesn't
 //             take, a capacity of its own instead (put back to 0 the same way).
-//   Parts     (issue #128 by fraustiz, the method from menyoo-dx12, MIT): the game lists the parts a car accepts per
-//             slot (vmods::slotParts); Full Upgrade fits the last one listed in each of ten slots, the Parts page a
-//             part per slot by hand, Back to Stock the ones the car had. Each fit checked in its slot 0.4 s later.
+//   Parts     moved to the Mod Shop (vehshop.cpp, 0.11.1): every slot, from Gamen0ut's pull request #133.
 // A fit that doesn't show in the slot 0.4 s later is said once (the car may have no mod component: then the game
 // ignores the calls). Everything on the UI fiber: menu actions and vcustom::tick.
 #include "kerosene.h"
@@ -73,29 +71,6 @@ Vehicle g_nitroCar;
 bool g_nitroFitted = false;     // Kerosene fitted the part (the car had none)
 bool g_nitroOverridden = false; // Kerosene gave it a capacity of its own
 double g_nitroFitAt = 0, g_nextNitro = 0;
-
-// Parts (issue #128 by fraustiz): the slots Full Upgrade fills, each with the last part the game lists for the car.
-struct PartSlot { uint32_t slot; const char* name; };
-constexpr PartSlot kPartSlots[] = {
-    {0x1324C9DAu, "Engine"},      {0x3A25339Au, "Brakes"},      {0x03BC4FB4u, "Transmission"},
-    {0xE6DE018Fu, "Suspension"},  {0x8CB81681u, "Spoiler"},     {0x80116E55u, "Exhaust"},
-    {0xE7A4B1F5u, "Front Bumper"},{0x8D48FD33u, "Rear Bumper"}, {0x659DA09Bu, "Hood"},
-    {0xA0E3AB7Fu, "Skirts"},
-};
-constexpr int kPartSlotCount = int(std::size(kPartSlots));
-
-// The car's own parts, the first time Kerosene changes one (one car at a time: the last one changed).
-struct Stock { Vehicle v; uint32_t items[kPartSlotCount] = {}; bool known[kPartSlotCount] = {}; };
-Stock g_stock;
-
-// Parts fitted together, checked in their slots a moment later.
-struct PartsCheck { Vehicle v; double at = 0; const char* what = ""; std::vector<std::pair<int, uint32_t>> fits; };
-PartsCheck g_partsCheck;
-
-// The Parts page: the parts listed for each slot of the car it was opened in (a "Current" option first when the fitted
-// part isn't one of them).
-std::vector<uint32_t> g_slotItems[kPartSlotCount];
-int g_slotIdx[kPartSlotCount] = {};
 
 bool natives() { return game::nativeOk(kGetSlot) && game::nativeOk(kFit) && game::nativeOk(kRemove); }
 bool nitrousNatives() { return game::nativeOk(kHasNitrous) && game::nativeOk(kSetNitrousLevel); }
@@ -192,140 +167,6 @@ void tickRainbow(double now) {
     const float c[6][3] = {{1, x, 0}, {x, 1, 0}, {0, 1, x}, {0, x, 1}, {x, 0, 1}, {1, 0, x}};
     for (int k = 0; k < 3; ++k) g_rgb[k] = g_rgb[3 + k] = int(c[int(g_hue / 60.f) % 6][k] * 255.f);
     paint(true, true, false);
-}
-
-// ---- parts (issue #128) ------------------------------------------------------------------------------------------
-bool carInfo(const Vehicle& v, vmods::Info* info) {
-    if (vmods::inspect(Entity(v), info) && info->ecs) return true;
-    util::notify("The parts list can't be read on this game build (1.0.2.1 only)");
-    return false;
-}
-
-void rememberStock(const Vehicle& v) {
-    if (g_stock.v == v) return;
-    g_stock = Stock{};
-    g_stock.v = v;
-    for (int i = 0; i < kPartSlotCount; ++i) {
-        const int64_t it = readSlot(v, kPartSlots[i].slot);
-        g_stock.known[i] = it >= 0;
-        g_stock.items[i] = it > 0 ? uint32_t(it) : 0;
-    }
-}
-
-// The mod shop's way, without the single check: what's in the slot off, the new part on. false: it was already there.
-bool swapPart(const Vehicle& v, uint32_t slot, uint32_t item) {
-    const int64_t cur = readSlot(v, slot);
-    if (cur == int64_t(item)) return false;
-    if (cur > 0) remove(v, uint32_t(cur));
-    if (item) fit(v, item);
-    return true;
-}
-
-void checkParts(const Vehicle& v, const char* what, std::vector<std::pair<int, uint32_t>> fits) {
-    g_partsCheck = PartsCheck{v, util::now() + 0.4, what, std::move(fits)};
-}
-
-std::string hex(uint32_t h) { return util::fmt("%08X", h); }
-
-void fullUpgrade() {
-    const Vehicle v = inVehicle();
-    if (!v.valid()) return;
-    vmods::Info info;
-    if (!carInfo(v, &info)) return;
-    std::vector<uint32_t> slots;
-    if (vmods::slotList(info, &slots)) {
-        std::string s;
-        for (uint32_t h : slots) s += " " + hex(h);
-        util::log("vehicle parts: the car has %zu slots:%s", slots.size(), s.c_str());
-    }
-    std::vector<std::pair<int, uint32_t>> fits;
-    int listed = 0, already = 0;
-    for (int i = 0; i < kPartSlotCount; ++i) {
-        std::vector<uint32_t> parts;
-        if (!vmods::slotParts(info, kPartSlots[i].slot, &parts)) return util::notify("The game's parts list faulted: see the log");
-        std::string s;
-        for (uint32_t h : parts) s += " " + hex(h);
-        util::log("vehicle parts: %s (%08X): %zu listed:%s", kPartSlots[i].name, kPartSlots[i].slot, parts.size(), s.c_str());
-        if (parts.empty()) continue;
-        ++listed;
-        rememberStock(v);
-        if (swapPart(v, kPartSlots[i].slot, parts.back())) fits.emplace_back(i, parts.back());
-        else ++already;
-    }
-    if (!listed) return util::notify("The game lists no upgrade parts for this vehicle");
-    if (fits.empty()) return util::notify("Already fully upgraded (%d slots)", already);
-    util::notify("Full Upgrade: fitting %d parts...", int(fits.size()));
-    checkParts(v, "Full Upgrade", std::move(fits));
-}
-
-void backToStock() {
-    const Vehicle v = inVehicle();
-    if (!v.valid()) return;
-    if (g_stock.v != v) return util::notify("Kerosene hasn't changed this vehicle's parts");
-    std::vector<std::pair<int, uint32_t>> fits;
-    for (int i = 0; i < kPartSlotCount; ++i)
-        if (g_stock.known[i] && swapPart(v, kPartSlots[i].slot, g_stock.items[i])) fits.emplace_back(i, g_stock.items[i]);
-    if (fits.empty()) return util::notify("Already on its own parts");
-    util::notify("Back to stock: %d parts...", int(fits.size()));
-    checkParts(v, "Back to Stock", std::move(fits));
-}
-
-// The Parts page, built for the car you're in each time it opens.
-void buildParts(ui::Menu& m) {
-    m.action("Full Upgrade", "Fits the best part the game lists for each slot below (the last one in its list).", [] {
-        fullUpgrade();
-        ui::refresh();
-    }).exp();
-    m.action("Back to Stock", "Puts back the parts the vehicle had before Kerosene first changed them (the last vehicle "
-             "changed).", [] {
-        backToStock();
-        ui::refresh();
-    });
-    const Vehicle v = game::vehicle();
-    vmods::Info info;
-    if (!game::exists(v) || !natives()) {
-        m.info("Get in a vehicle", "The parts listed are the ones the vehicle you're in accepts.");
-        return;
-    }
-    if (!vmods::inspect(Entity(v), &info) || !info.ecs) {
-        m.info("Parts list", "Read from the game: 1.0.2.1 only.", [] { return std::string("unavailable"); });
-        return;
-    }
-    for (int i = 0; i < kPartSlotCount; ++i) {
-        std::vector<uint32_t> parts;
-        vmods::slotParts(info, kPartSlots[i].slot, &parts);
-        if (parts.empty()) {
-            m.info(kPartSlots[i].name, "The game lists no part for this slot on this vehicle.", [] { return std::string("none"); });
-            continue;
-        }
-        const int64_t cur = readSlot(v, kPartSlots[i].slot);
-        auto& items = g_slotItems[i];
-        items.clear();
-        std::vector<std::string> opts;
-        int idx = -1;
-        for (size_t k = 0; k < parts.size(); ++k)
-            if (int64_t(parts[k]) == cur) idx = int(k);
-        if (idx < 0) {  // the fitted part (or none) isn't listed: keep it as the first option
-            items.push_back(cur > 0 ? uint32_t(cur) : 0);
-            opts.push_back(cur > 0 ? util::fmt("Current (%08X)", uint32_t(cur)) : std::string("None"));
-            idx = 0;
-        }
-        for (size_t k = 0; k < parts.size(); ++k) {
-            items.push_back(parts[k]);
-            opts.push_back(util::fmt("Part %zu of %zu (%08X)", k + 1, parts.size(), parts[k]));
-        }
-        g_slotIdx[i] = idx;
-        m.list(kPartSlots[i].name, &g_slotIdx[i], opts,
-               "The parts the game lists for this vehicle's slot, the last usually the best. On at once.", [i] {
-            const Vehicle car = inVehicle();
-            if (!car.valid()) return;
-            const auto& its = g_slotItems[i];
-            const int k = g_slotIdx[i];
-            if (k < 0 || k >= int(its.size())) return;
-            rememberStock(car);
-            if (swapPart(car, kPartSlots[i].slot, its[size_t(k)])) checkParts(car, kPartSlots[i].name, {{i, its[size_t(k)]}});
-        }).noSave().noWrap();
-    }
 }
 
 std::string nitrousState() {
@@ -466,6 +307,7 @@ int buildMenu(const std::function<void(ui::Menu&)>& afterPaint) {
                 util::notify("Unlimited Nitrous needs natives this game build doesn't have");
             }
         })
+        .exp()
         .action("Refill Nitrous", "Fills the nitrous of the vehicle you're in once.", [] {
             const Vehicle v = game::vehicle();
             if (!game::exists(v)) return util::notify("Get in a vehicle first");
@@ -474,15 +316,7 @@ int buildMenu(const std::function<void(ui::Menu&)>& afterPaint) {
             vh::invoke<void>(kSetNitrousLevel, v, 1.0f);
             util::notify("Nitrous refilled");
         })
-        .exp()
-        .action("Full Upgrade", "Fits the best engine, brakes, gearbox, suspension and body parts the game lists for the "
-                "vehicle you're in (real parts, not a multiplier). Back to Stock and a part per slot in Parts.", [] { fullUpgrade(); })
         .exp();
-    const int partsM = ui::create("Parts", "vehicle_parts");
-    ui::get(partsM).remember = false;  // parts belong to one vehicle
-    ui::get(partsM).rebuild = [](ui::Menu& m) { buildParts(m); };
-    ui::get(id).link("Parts", partsM, "Full Upgrade, Back to Stock, and a part per slot (engine, brakes, gearbox, "
-                     "suspension, spoiler, exhaust, bumpers, hood, skirts) from the parts the game lists for your vehicle.");
     return id;
 }
 
@@ -503,24 +337,9 @@ void tick(double now) {
         }
     }
     tickRainbow(now);
-    if (g_partsCheck.at && now >= g_partsCheck.at) {
-        const PartsCheck c = std::move(g_partsCheck);
-        g_partsCheck = PartsCheck{};
-        if (game::exists(c.v)) {
-            int took = 0;
-            for (const auto& f : c.fits) {
-                const int64_t got = readSlot(c.v, kPartSlots[f.first].slot);
-                if (got == int64_t(f.second)) ++took;
-                else util::log("vehicle parts: %s: %s %08X didn't show in its slot (it holds %08llX)", c.what,
-                               kPartSlots[f.first].name, f.second, (unsigned long long)got);
-            }
-            util::log("vehicle parts: %s: %d of %zu parts in their slots", c.what, took, c.fits.size());
-            if (c.fits.size() > 1 || took == 0)
-                util::notify("%s: %d of %d parts on", i18n::tr(c.what).c_str(), took, int(c.fits.size()));
-        }
-    }
     tickNitro(now);
 }
 
 bool* rainbow() { return &g_rainbow; }
+
 }  // namespace vcustom

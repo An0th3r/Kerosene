@@ -201,7 +201,7 @@ int buildMenu() {
         .action("Give Weapons", "Give the selected ped the weapon set above (replaces what it carries).", [] {
             if (!needSel()) return;
             game::giveWeaponSet(g_sel, g_weaponSet);
-            util::notify("Gave the %s set", game::kWeaponSetNames[g_weaponSet]);
+            util::notify("Gave the %s set", i18n::tr(game::kWeaponSetNames[g_weaponSet]).c_str());
         })
         // ---- behaviour ----
         .action("Next Outfit", "Swap the selected ped for the same character in its next outfit variant (_00 -> _01).",
@@ -279,7 +279,8 @@ void tick(double now) {
 void drawHud() {
     if (!g_marker || !game::exists(g_sel) || ui::hidden()) return;
     Vector3 head = game::coords(g_sel);
-    head.z += 1.25f + 0.06f * std::sin(float(util::now()) * 4.f);  // gentle bob
+    // gentle bob, stepped 10 times a second (0.11.1: moving every frame, it repainted the overlay every frame)
+    head.z += 1.25f + 0.06f * std::sin(float(std::floor(util::now() * 10.0) / 10.0) * 4.f);
     float sx, sy;
     if (!game::worldToScreen(head, &sx, &sy)) return;
     const uint32_t a = ui::accent(), b = ui::accent2();

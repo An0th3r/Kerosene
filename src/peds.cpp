@@ -84,7 +84,7 @@ void becomeModel(uint64_t key, const std::string& label, int look) {
         if (r != 0) return;  // worn, or refused with a notice (never become the model behind the person's back)
         util::log("wear look: %s: %s; becoming it instead", label.c_str(), why.c_str());
         util::notify(i18n::tr("%s can't be worn as a look (%s): you became %s instead. Missions and the phone need Restore Original Character").c_str(),
-                     label.c_str(), why.c_str(), label.c_str());
+                     label.c_str(), i18n::tr(why).c_str(), label.c_str());
     }
     if (look > 0) return wardrobe::becomeInLook(key, look);
     if (!game::setPlayerModel(key)) return util::notify("The game didn't switch to %s (ViceHook.log)", label.c_str());
@@ -186,8 +186,8 @@ bool testIsAnimal(uint64_t key) { return animalModel(key); }
 // Restore Original Character brings you back (game::playAsNpc). The NPC stays in the world afterwards.
 void playAs(const Ped& target) {
     jobs::post("Switching to an NPC", [target] {
-        if (const char* blocked = game::npcSwitchBlocked()) return util::notify("%s", blocked);
-        if (const char* refused = game::npcRefused(target)) return util::notify("%s", refused);
+        if (const char* blocked = game::npcSwitchBlocked()) return util::notify("%s", i18n::tr(blocked).c_str());
+        if (const char* refused = game::npcRefused(target)) return util::notify("%s", i18n::tr(refused).c_str());
         const std::string name = models::prettyName(nameOf(game::modelOf(target)));
         if (!game::playAsNpc(target)) return util::notify("Couldn't switch to %s (ViceHook.log)", name.c_str());
         becameNote(name);
@@ -328,13 +328,13 @@ void saveNpcTo(int slot, bool inspector) {
     if (!slot) return util::notify("All %d slots are full: open one and replace it, delete one, or Add More Slots", wardrobe::savedNpcSlots());
     std::string why;
     const Ped p = saveCandidate(inspector, &why);
-    if (!p.valid()) return util::notify("%s", why.c_str());
+    if (!p.valid()) return util::notify("%s", i18n::tr(why).c_str());
     g_saving = true;
     if (!jobs::post("Saving an NPC", [p, slot] {
             std::string what;
             const bool ok = wardrobe::saveNpc(p, slot, &what);
             g_saving = false;
-            if (!ok) return util::notify("%s", what.c_str());
+            if (!ok) return util::notify("%s", i18n::tr(what).c_str());
             util::notify("Saved NPC %d: %s", slot, what.c_str());
             ui::refresh();
         }))
@@ -368,7 +368,7 @@ void buildSavedNpcs() {
         for (int i = 1, most = wardrobe::savedNpcSlots(); i <= most; ++i) {
             if (!wardrobe::savedNpcModel(i)) continue;
             m.link(wardrobe::savedNpcLabel(i), g_npcPage, wardrobe::savedNpcSummary(i) +
-                   ". Select: spawn them, become them, replace or delete. Right: spawn them now.", [i] { g_npcOpen = i; })
+                   i18n::tr(". Select: spawn them, become them, replace or delete. Right: spawn them now."), [i] { g_npcOpen = i; })
                 .right([i] { spawnSavedNpc(i); }, "Spawn")
                 .val([i] { return util::fmt("Slot %d", i); });
         }
@@ -663,7 +663,7 @@ int buildMenu() {
         m.info("Good to Know", "Each of Jason and Lucia keeps their own look, and it comes back after loading a save. While "
                "you wear a look, the Wardrobe's clothes are paused (Revert first); Take Off Everything still works. A child's "
                "look, or one made for a much bigger body, can still look off: it's built for its own model's size.",
-               [] { return std::string("EXP"); });
+               [] { return i18n::tr("EXP"); });
     };
     int changer = ui::create("Choose a Model", "model_changer");
     g_changerMenu = changer;

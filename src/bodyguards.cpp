@@ -2144,7 +2144,7 @@ void spawn(int n) {
                 g_pending -= n - i - 1;
                 util::log("bodyguards: no %s model for slot %d: this game build rejects the preset models",
                           kPresets[preset].label, int(g_guards.size()));
-                return util::notify("This game build rejects the %s models", kPresets[preset].label);
+                return util::notify("This game build rejects the %s models", i18n::tr(kPresets[preset].label).c_str());
             }
             if (!engine::assets::loadModel(key, 6000))
                 util::log("bodyguards: model %016llX (%s) didn't report loaded; creating the ped anyway",
@@ -2181,7 +2181,7 @@ void spawn(int n) {
         save();
         util::log("bodyguards: spawn job finished: %d hired, %d police, %d guards, %d pending",
                   made, police, int(g_guards.size()), g_pending);
-        if (made == 0 && police > 0) return util::notify("%s are police in this game: police can't be bodyguards", kPresets[preset].label);
+        if (made == 0 && police > 0) return util::notify("%s are police in this game: police can't be bodyguards", i18n::tr(kPresets[preset].label).c_str());
         if (made == 0) return util::notify("Couldn't spawn bodyguards (ViceHook.log)");
         util::notify(made == 1 ? "Bodyguard ready (%d with you)" : "%d bodyguards ready", made == 1 ? alive() : made);
     })) {

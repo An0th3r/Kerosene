@@ -40,9 +40,6 @@ engine::Handle g_veh;                 // the vehicle being measured
 bool g_have = false;                  // in a vehicle this frame (draw() shows the panel)
 double g_last = 0;
 float g_shown = 0, g_peak = 0;        // m/s
-std::string g_num, g_peakLine;        // the text on screen: refreshed every kTextEvery, so most frames draw the same thing
-double g_textAt = 0;
-constexpr double kTextEvery = 0.1;
 float g_game = 0;                     // the game's speed this frame, m/s (-1: not a usable number)
 
 struct Sample { double t; engine::Vec3 p; float s; };
@@ -68,14 +65,13 @@ void save() {
 std::string vehicleName(const engine::Handle& v) {
     const uint64_t key = ent::model(v);
     const models::Model* m = models::find(models::VEHICLES, key);
-    return m ? models::prettyName(m->name) : util::fmt("0x%016llX", (unsigned long long)key);
+    return m ? models::vehicleName(*m) : util::fmt("0x%016llX", (unsigned long long)key);
 }
 
 void resetVehicle(const engine::Handle& v) {
     g_veh = v;
     g_count = 0;
     g_shown = g_peak = 0;
-    g_textAt = 0;
     g_measured = g_gameAvg = -1;
     g_fromPos = g_loggedFallback = false;
     g_badSince = 0;
@@ -119,7 +115,7 @@ std::string checkText() {
     if (!g_have) return "get in a vehicle";
     if (g_measured < 3.f || g_gameAvg < 0) return "drive above 10 km/h";
     const float f = kPerMps[g_units];
-    return util::fmt("game %.1f / moved %.1f %s (%.0f%%)", g_gameAvg * f, g_measured * f, kUnitNames[g_units],
+    return util::fmt("game %.1f / moved %.1f %s (%.0f%%)", g_gameAvg * f, g_measured * f, i18n::tr(kUnitNames[g_units]).c_str(),
                      g_measured > 0 ? 100.f * g_gameAvg / g_measured : 0.f);
 }
 }  // namespace
@@ -144,21 +140,20 @@ int buildMenu() {
             save();
         })
         .list("Units", &g_units, std::vector<std::string>(kUnitNames, kUnitNames + UNIT_COUNT),
-              "Miles per hour, kilometres per hour or metres per second.", [] { g_textAt = 0; save(); })
+              "Miles per hour, kilometres per hour or metres per second.", [] { save(); })
         .list("Position", &g_place, std::vector<std::string>(kPlaceNames, kPlaceNames + PLACE_COUNT),
               "Where the speedometer sits on screen.", [] { save(); })
         .info("Peak Speed", "The highest speed in the vehicle you're in. Starts again when you change vehicles.",
-              [] { return g_have ? inUnits(g_peak) + " " + kUnitNames[g_units] : std::string("-"); })
+              [] { return g_have ? inUnits(g_peak) + " " + i18n::tr(kUnitNames[g_units]) : std::string("-"); })
         .action("Reset Peak Speed", "Start the peak again, e.g. before testing a top speed change.", [] {
             g_peak = 0;
-            g_textAt = 0;
             util::notify("Peak speed reset");
         })
         .info("Speed Check",
               "The game's speed next to the speed measured from how far the vehicle actually moved in the last half "
               "second. On a straight road they match within a few percent; corners and bumps read a little low. "
               "Slow motion makes 'moved' read low too (the game's speed is per game second).",
-              [] { return checkText(); });
+              [] { return i18n::tr(checkText()); });
     return id;
 }
 
@@ -196,11 +191,6 @@ void tick(double now) {
     else g_shown += (speed - g_shown) * (1.f - std::exp(-float(dt) / kSmooth));
     if (g_shown < 0.05f) g_shown = 0;
     g_peak = std::max(g_peak, g_shown);
-    if (now - g_textAt >= kTextEvery || g_num.empty()) {
-        g_textAt = now;
-        g_num = util::fmt("%d", int(g_shown * kPerMps[g_units] + 0.5f));
-        g_peakLine = util::fmt("PEAK %s", inUnits(g_peak).c_str());
-    }
 
     // One averaged comparison per vehicle in ViceHook.log: 3 s of driving above ~30 km/h.
     if (!g_loggedCheck && !g_fromPos && g_measured > 8.f && g_gameAvg > 8.f) {
@@ -231,11 +221,21 @@ void draw() {
     ui::rect(x, y, w, ui::PY(2), ui::accent());
 
     const float big = 0.044f, cy = y + 0.033f, xr = x + w * 0.60f;
-    ui::text(g_num, xr + ui::PX(1), cy + ui::PY(1), big, 0x000000B0, 2);
-    ui::text(g_num, xr, cy, big, 0xFFFFFFFF, 2);
+    // The number and the PEAK line change 10 times a second (0.11.1): the overlay repaints whenever what's drawn changes,
+    // and a speed that changed every frame repainted it every frame while you drove. Ten a second still reads as live.
+    static double s_at = -1;
+    static std::string num, peak;
+    const double now = util::now();
+    if (now - s_at >= 0.1 || now < s_at) {
+        s_at = now;
+        num = util::fmt("%d", int(g_shown * kPerMps[g_units] + 0.5f));
+        peak = util::fmt("PEAK %s", inUnits(g_peak).c_str());
+    }
+    ui::text(num, xr + ui::PX(1), cy + ui::PY(1), big, 0x000000B0, 2);
+    ui::text(num, xr, cy, big, 0xFFFFFFFF, 2);
     // Unit label sits on the number's baseline.
-    ui::text(kUnitLabels[g_units], xr + W(0.008f), y + 0.0437f, 0.0135f, ui::accent2(), 0);
-    ui::text(g_peakLine, x + W(0.012f), y + 0.062f, 0.0125f, 0xA59CBDFF, 0);
+    ui::text(i18n::tr(kUnitLabels[g_units]), xr + W(0.008f), y + 0.0437f, 0.0135f, ui::accent2(), 0);
+    ui::text(peak, x + W(0.012f), y + 0.062f, 0.0125f, 0xA59CBDFF, 0);
 }
 
 }  // namespace speedometer

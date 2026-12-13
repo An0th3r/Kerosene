@@ -258,7 +258,6 @@ std::unordered_map<uint64_t, std::string> g_objNames;
 bool isHexKey(const std::string& s) { return s.size() > 2 && s[0] == '0' && (s[1] == 'x' || s[1] == 'X'); }
 uint64_t keyFrom(const std::string& s) { return isHexKey(s) ? strtoull(s.c_str() + 2, nullptr, 16) : util::modelKey(s); }
 
-std::string vehicleName(const models::Model& m) { return i18n::name("vehicle", m.name, models::prettyName(m.name)); }
 
 // objects.txt: "category|name" or "category|name|0xKEY", grouped by category in the order they first appear.
 void loadLists() {
@@ -289,7 +288,7 @@ void loadLists() {
             for (int i : c.items) {
                 if (i < 0 || size_t(i) >= list.size() || list[size_t(i)].state < 0) continue;  // the game turned it down
                 const models::Model& m = list[size_t(i)];
-                cat.items.push_back(Item{k == 0 ? vehicleName(m) : peds::nameOf(m.key), m.key});
+                cat.items.push_back(Item{k == 0 ? models::vehicleName(m) : peds::nameOf(m.key), m.key});
             }
             if (!cat.items.empty()) g_groups[k + 1].push_back(std::move(cat));
         }
@@ -301,7 +300,7 @@ size_t groupSize(int g) {
     return n;
 }
 std::string nameOf(uint64_t key) {
-    if (const models::Model* m = models::find(models::VEHICLES, key)) return vehicleName(*m);
+    if (const models::Model* m = models::find(models::VEHICLES, key)) return models::vehicleName(*m);
     if (models::find(models::PEDS, key)) return peds::nameOf(key);
     auto it = g_objNames.find(key);
     return it != g_objNames.end() ? it->second : util::fmt("0x%016llX", (unsigned long long)key);
