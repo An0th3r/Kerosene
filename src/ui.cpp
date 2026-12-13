@@ -2146,9 +2146,10 @@ float hash(int i) { return frac(std::sin(float(i) * 12.9898f) * 43758.5453f); }
 // Snowflakes drifting down inside a box. The overlay repaints the whole screen-sized layer whenever the draw
 // list changes, so the snow moves on a 20 Hz clock, not every frame: at most 20 repaints a second for it,
 // and flakes this slow (12-30 px/s) still move about a pixel a step.
-constexpr double kSnowHz = 20.0;
+// Above 1080p each repaint of the layer costs much more (2560x1440 is nearly twice the pixels), so the clock halves.
+double snowHz() { return g_winW * g_winH > 2400000.f ? 10.0 : 20.0; }
 void snow(float x, float y, float w, float h, int count, uint32_t alpha) {
-    const float t = float(std::floor(util::now() * kSnowHz) / kSnowHz);
+    const float t = float(std::floor(util::now() * snowHz()) / snowHz());
     for (int i = 0; i < count; ++i) {
         const float speed = 0.10f + hash(i * 3 + 1) * 0.16f;
         const float fy = frac(hash(i) + t * speed);
@@ -2217,7 +2218,7 @@ const Sprites& sprites() {
 bool fancy() { return sprites().ok; }
 
 // The clock everything moves on: the snow's 20 Hz steps, or still (0) with Snow off.
-float clock(bool moving) { return moving ? float(std::floor(util::now() * kSnowHz) / kSnowHz) : 0.f; }
+float clock(bool moving) { return moving ? float(std::floor(util::now() * snowHz()) / snowHz()) : 0.f; }
 
 // The banner's box: the overlay doesn't clip, so every picture is kept inside it.
 float g_bx = 0.f, g_by = 0.f, g_bw = 0.f, g_bh = 0.f;
