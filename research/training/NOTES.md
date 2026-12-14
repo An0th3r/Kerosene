@@ -70,11 +70,10 @@ The field mapping was checked against the [Game Modes](https://www.leonidapedia.
 and [Shared](https://www.leonidapedia.wiki/code/programs/shared) script listings. The archive entry
 was located with the [game file index](https://www.leonidapedia.wiki/downloads/game-data#data-game-files-index).
 
-On the tested Vodka 1.0.2.1 session, both owners were in one 13 MiB private heap in the 4–8 GiB game window.
-Walking all private read/write regions up to 64 MiB across the entire host left over 10 GiB to check.
-Restricting the lookup to the initial read/write regions of compact allocations in that window reduced it
-to about 37 MiB. The window is build-specific. A different memory layout may give no result. In that case,
-or if a lookup is interrupted, ambiguous or exceeds four seconds, the page offers a retry and disables editing.
+Game Workouts uses the same scoped story VM character map as Training Levels when the arena is available.
+This follows the actual arena address, including Vodka sessions where both owners are above 8 GiB or live in a suballocation.
+The 4–8 GiB scan is retained for runtimes that cannot expose the arena. When a lookup is interrupted,
+ambiguous or exceeds four seconds, the page offers a retry and disables editing.
 
 The simulator uses synthetic, separate character records, including an invalid lookalike and a stale reference.
 In game, close the phone and stand on foot. Select a different level, confirm once, then reopen Fitness.
